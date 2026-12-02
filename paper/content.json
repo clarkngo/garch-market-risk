@@ -905,19 +905,372 @@
   ],
   "appendix": [
     {
-      "title": "Appendix A. Original and Revised Models (Python + NumPy)",
+      "title": "Appendix A. Building GARCH From Scratch",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The course asks us to build the model ourselves instead of calling a library, so that we understand what the model is doing. In Python, a GARCH library fits the whole revised model in one line: arch_model(r, vol=\"GARCH\", p=1, o=1, q=1, dist=\"t\").fit(). That single call hides eight separate jobs. This appendix takes each job in turn and explains, in plain words first and then in math and code, how we did it ourselves."
+        },
+        {
+          "type": "p",
+          "text": "We used only NumPy arrays and Python's built-in math module (for exp, log, erf, erfc and the log-gamma function). We did not use arch, statsmodels, SciPy or scikit-learn anywhere in the model or the experiment. Matplotlib appears only in the scripts that draw the figures."
+        },
+        {
+          "type": "table",
+          "title": "The eight jobs a GARCH library does, and where we wrote each one",
+          "caption": "Function names refer to model/garch.py and model/optim.py in our repository; the full listings are printed in Appendices B and C of the final paper.",
+          "header": [
+            "Job",
+            "In plain words",
+            "Library shortcut we avoided",
+            "Our code"
+          ],
+          "rows": [
+            [
+              "1. Variance recursion",
+              "Update tomorrow's risk from today's surprise and today's risk",
+              "arch_model(...)",
+              "garch.py: variance_path"
+            ],
+            [
+              "2. Likelihood",
+              "Score how believable the real history is under given settings",
+              "built into arch",
+              "garch.py: neg_loglik"
+            ],
+            [
+              "3. Parameter constraints",
+              "Keep every setting in its allowed range",
+              "the library's bounds",
+              "garch.py: unpack"
+            ],
+            [
+              "4. Optimizer",
+              "Search for the settings with the best score",
+              "scipy.optimize.minimize",
+              "optim.py: nelder_mead"
+            ],
+            [
+              "5. Fitting procedure",
+              "Starting point, restarts, and fit statistics",
+              ".fit()",
+              "garch.py: fit"
+            ],
+            [
+              "6. Normal quantile",
+              "Find the 1-in-100 cutoff of a bell curve",
+              "scipy.stats.norm.ppf",
+              "garch.py: norm_ppf"
+            ],
+            [
+              "7. Student-t quantile",
+              "Find the same cutoff for a heavy-tailed curve",
+              "scipy.stats.t.ppf",
+              "garch.py: std_t_ppf"
+            ],
+            [
+              "8. Backtests",
+              "Check whether limits were broken the right number of times, and not in bunches",
+              "scipy.stats.chi2 and custom code",
+              "garch.py: kupiec, christoffersen"
+            ]
+          ]
+        },
+        {
+          "type": "h3",
+          "text": "A.1 The Variance Recursion"
+        },
+        {
+          "type": "p",
+          "text": "In plain words: every evening the model updates its estimate of tomorrow's risk. It keeps most of today's estimate (β), adds a reaction to how surprising today was (α, plus γ if today was a bad day), and adds a small constant (ω) so risk never sinks to zero. It is like a thermostat that remembers yesterday's setting and nudges it after each new reading."
+        },
+        {
+          "type": "eq",
+          "latex": "\\sigma_t^2 = \\omega + \\left(\\alpha + \\gamma\\, \\mathbb{1}[e_{t-1} < 0]\\right) e_{t-1}^2 + \\beta\\, \\sigma_{t-1}^2",
+          "text": "σ²ₜ = ω + (α + γ·1[eₜ₋₁ < 0]) e²ₜ₋₁ + β σ²ₜ₋₁"
+        },
+        {
+          "type": "p",
+          "text": "Setting γ = 0 gives the original GARCH(1,1), so one function serves both models. Each day's value needs the previous day's, so this is the one step that cannot be done for all days at once with NumPy's array operations; it is a plain loop over about 6,300 training days. On the first day we use the sample variance of the training returns, because there is no earlier day to update from."
+        },
+        {
+          "type": "code",
+          "file": "model/garch.py",
+          "text": "def variance_path(e, omega, alpha, gamma, beta, s2_0):\n    T = e.shape[0]\n    s2 = np.empty(T)\n    s2[0] = s2_0\n    neg = e < 0\n    for t in range(1, T):\n        s2[t] = omega + (alpha + gamma * neg[t - 1]) * e[t - 1] ** 2 + beta * s2[t - 1]\n    return s2"
+        },
+        {
+          "type": "h3",
+          "text": "A.2 The Likelihood"
+        },
+        {
+          "type": "p",
+          "text": "In plain words: we never observe volatility, so we cannot fit it like a line through points. Instead, for any proposed settings we ask: if these settings were true, how probable would the 25 years of returns we actually saw have been? A good model is not shocked by the real history. We score each day by how surprising its return was given that day's predicted volatility, add the scores up, and look for the settings with the best total."
+        },
+        {
+          "type": "p",
+          "text": "Multiplying thousands of small probabilities underflows a computer's number range, so we add their logarithms instead, and we minimize the negative of that sum because optimizers search for minimums. With normal shocks each day contributes"
+        },
+        {
+          "type": "eq",
+          "latex": "-\\ell_t = \\tfrac12 \\left[ \\ln 2\\pi + \\ln \\sigma_t^2 + \\frac{e_t^2}{\\sigma_t^2} \\right]",
+          "text": "−ℓₜ = ½ [ln 2π + ln σ²ₜ + e²ₜ / σ²ₜ]"
+        },
+        {
+          "type": "p",
+          "text": "The last term punishes a big surprise on a day the model thought would be calm; the middle term stops the model from escaping that punishment by predicting huge volatility every day. For Student-t shocks the surprise term is replaced by a logarithm, which grows much more slowly, so a single crash day does not dominate the fit. The constant in front uses the gamma function, which we take from Python's built-in math.lgamma:"
+        },
+        {
+          "type": "eq",
+          "latex": "\\ell_t = \\ln\\Gamma\\left(\\tfrac{\\nu+1}{2}\\right) - \\ln\\Gamma\\left(\\tfrac{\\nu}{2}\\right) - \\tfrac12\\ln\\big(\\pi(\\nu-2)\\big) - \\tfrac12\\ln\\sigma_t^2 - \\tfrac{\\nu+1}{2}\\ln\\left(1 + \\frac{e_t^2}{\\sigma_t^2(\\nu-2)}\\right)",
+          "text": "ℓₜ = ln Γ((ν+1)/2) − ln Γ(ν/2) − ½ ln(π(ν−2)) − ½ ln σ²ₜ   − ((ν+1)/2) ln(1 + e²ₜ / (σ²ₜ(ν−2)))"
+        },
+        {
+          "type": "p",
+          "text": "The ν − 2 terms rescale the t distribution to variance 1, so that σ means the same thing in both models and the comparison is fair."
+        },
+        {
+          "type": "code",
+          "file": "model/garch.py",
+          "text": "def neg_loglik(z, e, s2_0, asym, student):\n    omega, alpha, gamma, beta, nu = unpack(z, asym, student)\n    s2 = variance_path(e, omega, alpha, gamma, beta, s2_0)\n    if student:\n        ll = (std_t_logpdf_const(nu) - 0.5 * np.log(s2)\n              - (nu + 1) / 2 * np.log1p(e ** 2 / (s2 * (nu - 2))))\n    else:\n        ll = -0.5 * (np.log(2 * np.pi) + np.log(s2) + e ** 2 / s2)\n    return -float(np.sum(ll))"
+        },
+        {
+          "type": "h3",
+          "text": "A.3 Keeping the Parameters Valid"
+        },
+        {
+          "type": "p",
+          "text": "In plain words: some settings make no sense. Variance cannot be negative, and if α + γ/2 + β reached 1, risk would never settle back to a normal level. Rather than letting the optimizer wander into impossible settings and rejecting them, we let it search over any real numbers z and translate them into settings that are always valid."
+        },
+        {
+          "type": "eq",
+          "latex": "\\omega = e^{z_0}, \\qquad [\\alpha,\\ \\tfrac{\\gamma}{2},\\ \\beta] = \\frac{[e^{z_1},\\ e^{z_2},\\ e^{z_3}]}{1 + e^{z_1} + e^{z_2} + e^{z_3}}, \\qquad \\nu = 2 + e^{z_4}",
+          "text": "ω = exp(z₀),   [α, γ/2, β] = [exp(z₁), exp(z₂), exp(z₃)] / (1 + exp(z₁) + exp(z₂) + exp(z₃)),   ν = 2 + exp(z₄)"
+        },
+        {
+          "type": "p",
+          "text": "The exponential is always positive, so ω > 0 and ν > 2. The fraction works like slicing a pie with one extra slice reserved: α, γ/2 and β are all positive and their sum is always less than 1, which is exactly the condition for volatility to return to a long-run level. We give γ/2, not γ, its own slice because bad days happen about half the time, so γ only counts half toward persistence. For the models without asymmetry the γ slice is simply removed; for the normal models ν is fixed at infinity. A test checks these constraints on 1,000 random inputs."
+        },
+        {
+          "type": "code",
+          "file": "model/garch.py",
+          "text": "def unpack(z, asym, student):\n    omega = math.exp(z[0])\n    e = np.exp(z[1:4] if asym else np.array([z[1], -np.inf, z[2]]))      # [a, g/2, b] weights\n    den = 1.0 + e.sum()\n    alpha, gamma, beta = e[0] / den, 2 * e[1] / den, e[2] / den           # alpha+gamma/2+beta<1\n    nu = 2.0 + math.exp(z[-1]) if student else np.inf\n    return omega, alpha, gamma, beta, nu"
+        },
+        {
+          "type": "h3",
+          "text": "A.4 The Optimizer: Nelder–Mead"
+        },
+        {
+          "type": "p",
+          "text": "In plain words: imagine finding the lowest point of a foggy valley while blindfolded, with a few friends. Each of you stands somewhere and reports your height. The person standing highest moves to the opposite side of the group. If that turns out to be much lower, they stride even further; if it is worse, they step only halfway; if nothing helps, everyone walks toward the lowest person. The group slowly tumbles downhill and shrinks around the bottom. That group is a simplex, and this is the Nelder–Mead method (Nelder & Mead, 1965)."
+        },
+        {
+          "type": "p",
+          "text": "With d parameters the simplex has d + 1 points, so 5 points for the original model and 7 for the revised one. Each step uses one of four moves, measured from the centroid c of all points except the worst, x_w:"
+        },
+        {
+          "type": "eq",
+          "latex": "\\text{reflect } c + (c - x_w), \\quad \\text{expand } c + 2(c - x_w), \\quad \\text{contract } c + \\tfrac12 (x_w - c), \\quad \\text{shrink toward the best by } \\tfrac12",
+          "text": "reflect c + (c − x_w),   expand c + 2(c − x_w),   contract c + ½(x_w − c),   shrink toward the best by ½"
+        },
+        {
+          "type": "p",
+          "text": "We stop when the best and worst points' scores agree to within a relative 10⁻¹⁰, or after 5,000 steps. We chose Nelder–Mead because it needs only the score, not its derivatives. Derivatives of the GARCH likelihood have to be carried back through the whole day-by-day recursion, which is long and error-prone to derive by hand; with only 4 to 6 parameters, a derivative-free method is reliable and fast enough. The whole optimizer is about 30 lines."
+        },
+        {
+          "type": "code",
+          "file": "model/optim.py",
+          "text": "def nelder_mead(fun, x0, step=1.0, tol=1e-6, max_iter=2000):\n    d = x0.shape[0]\n    simplex = np.vstack([x0] + [x0 + step * np.eye(d)[i] for i in range(d)])   # (d+1, d)\n    fvals = np.array([fun(x) for x in simplex])\n    for it in range(1, max_iter + 1):\n        order = np.argsort(fvals)\n        simplex, fvals = simplex[order], fvals[order]\n        if np.abs(fvals[-1] - fvals[0]) <= tol * (1 + np.abs(fvals[0])):\n            break\n        centroid = simplex[:-1].mean(axis=0)\n        xr = centroid + (centroid - simplex[-1])                   # reflect\n        fr = fun(xr)\n        if fr < fvals[0]:\n            xe = centroid + 2 * (centroid - simplex[-1])           # expand\n            fe = fun(xe)\n            simplex[-1], fvals[-1] = (xe, fe) if fe < fr else (xr, fr)\n        elif fr < fvals[-2]:\n            simplex[-1], fvals[-1] = xr, fr\n        else:\n            xc = centroid + 0.5 * (simplex[-1] - centroid)         # contract\n            fc = fun(xc)\n            if fc < fvals[-1]:\n                simplex[-1], fvals[-1] = xc, fc\n            else:                                                  # shrink toward best\n                simplex[1:] = simplex[0] + 0.5 * (simplex[1:] - simplex[0])\n                fvals[1:] = np.array([fun(x) for x in simplex[1:]])\n    best = np.argmin(fvals)\n    return simplex[best], fvals[best], it"
+        },
+        {
+          "type": "h3",
+          "text": "A.5 The Fitting Procedure"
+        },
+        {
+          "type": "p",
+          "text": "In plain words: we start the search somewhere sensible, search, then search again from the best point found with a smaller group, until the score stops improving. Then we turn the winning settings into the numbers we report."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Average return μ: the training-sample mean (0.0435% a day). It is estimated directly rather than by the optimizer, a common simplification because the daily mean is tiny next to daily volatility.",
+            "Starting point: values typical of daily stock returns, α ≈ 0.08, persistence ≈ 0.98, ω equal to 2% of the sample variance, and ν = 6.",
+            "Restarts: up to three runs, halving the simplex size each time, stopping when the score improves by less than 10⁻⁶.",
+            "Reported statistics: persistence α + γ/2 + β, half-life ln 0.5 / ln(persistence), long-run volatility √(ω / (1 − persistence)), and AIC = 2(−ℓ) + 2k and BIC = 2(−ℓ) + k ln n, where k counts μ, ω, α, β, plus γ and ν when present."
+          ]
+        },
+        {
+          "type": "code",
+          "file": "model/garch.py",
+          "text": "def fit(r, model, restarts=3):\n    asym, student = MODELS[model]\n    mu = float(np.mean(r))\n    e = r - mu\n    s2_0 = float(np.var(e))\n    # Start near typical daily-equity values: persistence ~0.98, alpha ~0.08, nu ~6.\n    z = [math.log(0.02 * s2_0), math.log(0.08 / 0.02)]\n    z += [math.log(0.04 / 0.02), math.log(0.88 / 0.02)] if asym else [math.log(0.9 / 0.02)]\n    z += [math.log(4.0)] if student else []\n    z = np.array(z)\n    best_f, step = np.inf, 0.5\n    for _ in range(restarts):          # restart from the best point with a smaller simplex\n        z, f, _ = nelder_mead(lambda q: neg_loglik(q, e, s2_0, asym, student), z, step=step,\n                              tol=1e-10, max_iter=5000)\n        if best_f - f < 1e-6:\n            break\n        best_f, step = f, step / 2\n    omega, alpha, gamma, beta, nu = unpack(z, asym, student)\n    k = 2 + (2 if asym else 1) + (1 if student else 0) + 1      # mu, omega, alpha, [gamma], beta, [nu]\n    n = r.shape[0]\n    persistence = alpha + gamma / 2 + beta\n    return {\"model\": model, \"mu\": mu, \"omega\": omega, \"alpha\": alpha, \"gamma\": gamma,\n            \"beta\": beta, \"nu\": nu, \"s2_0\": s2_0, \"persistence\": persistence,\n            \"half_life_days\": math.log(0.5) / math.log(persistence),\n            \"long_run_vol\": math.sqrt(omega / (1 - persistence)),\n            \"neg_loglik\": best_f, \"aic\": 2 * best_f + 2 * k, \"bic\": 2 * best_f + k * math.log(n)}"
+        },
+        {
+          "type": "h3",
+          "text": "A.6 The Normal Quantile, by Bisection"
+        },
+        {
+          "type": "p",
+          "text": "In plain words: a 1% Value-at-Risk needs the cutoff below which only 1 day in 100 falls. For a bell curve that cutoff is about −2.33, but we compute it rather than look it up. We play a guessing game: start with the range −40 to 40, check whether the probability below the midpoint is more or less than 1%, keep the half that contains the answer, and repeat. After 200 halvings the range is far narrower than any number a computer can tell apart."
+        },
+        {
+          "type": "p",
+          "text": "The probability below a point x comes from the error function in Python's math module:"
+        },
+        {
+          "type": "eq",
+          "latex": "\\Phi(x) = \\tfrac12 \\left[ 1 + \\operatorname{erf}\\!\\left( x / \\sqrt{2} \\right) \\right]",
+          "text": "Φ(x) = ½ [1 + erf(x / √2)]"
+        },
+        {
+          "type": "p",
+          "text": "Our result matches published tables to eight decimal places (−2.3263479 at 1% and −1.6448536 at 5%)."
+        },
+        {
+          "type": "code",
+          "file": "model/garch.py",
+          "text": "def norm_ppf(p):\n    lo, hi = -40.0, 40.0\n    for _ in range(200):\n        mid = 0.5 * (lo + hi)\n        if 0.5 * (1 + math.erf(mid / math.sqrt(2))) < p:\n            lo = mid\n        else:\n            hi = mid\n    return 0.5 * (lo + hi)"
+        },
+        {
+          "type": "h3",
+          "text": "A.7 The Student-t Quantile, by Numerical Integration"
+        },
+        {
+          "type": "p",
+          "text": "In plain words: the heavy-tailed t curve has no simple formula for the probability below a point, so we measure the area under the curve directly. We slice the area into 200,000 thin strips, treat each strip as a trapezoid, and add them up from the far left tail toward the middle. Then we read off where the running total reaches 1% (or 5%)."
+        },
+        {
+          "type": "p",
+          "text": "The difficulty is that the tail stretches to minus infinity. We fix this by changing variables, x = tan θ: as θ runs from −π/2 to 0, x runs from minus infinity to 0, so an infinite range becomes a short, finite one. The curve's height must then be multiplied by the stretch factor dx/dθ = 1/cos²θ. Because the curve is symmetric, the total area up to 0 must be exactly one half, so we rescale the running total to end at 0.5, which absorbs the tiny piece of tail lost at the very end of the range."
+        },
+        {
+          "type": "eq",
+          "latex": "F(x) = \\int_{-\\infty}^{x} f(u)\\, du = \\int_{-\\pi/2}^{\\arctan x} f(\\tan\\theta)\\, \\frac{d\\theta}{\\cos^2\\theta}",
+          "text": "F(x) = ∫ f(u) du from −∞ to x = ∫ f(tan θ) / cos²θ dθ from −π/2 to arctan x"
+        },
+        {
+          "type": "p",
+          "text": "Two tests check this function: for ν = 5 it matches the published t-table value to three decimals, and for a very large ν it matches the normal quantile, as theory says it should. For our fitted ν ≈ 8 the 1% cutoff is −2.51, compared with −2.33 for the bell curve."
+        },
+        {
+          "type": "code",
+          "file": "model/garch.py",
+          "text": "def std_t_ppf(p, nu, n=200_001):\n    theta = np.linspace(-np.pi / 2 + 1e-9, 0.0, n)                       # (n,)\n    x = np.tan(theta)\n    pdf = np.exp(std_t_logpdf_const(nu) - (nu + 1) / 2 * np.log1p(x ** 2 / (nu - 2)))\n    integrand = pdf / np.cos(theta) ** 2                                 # dx = sec^2 dtheta\n    cdf = np.concatenate([[0.0], np.cumsum(0.5 * (integrand[1:] + integrand[:-1])\n                                           * np.diff(theta))])\n    cdf *= 0.5 / cdf[-1]           # exact symmetry: F(0) = 1/2 absorbs the tiny tail truncation\n    return float(np.interp(p, cdf, x))"
+        },
+        {
+          "type": "h3",
+          "text": "A.8 The Backtests"
+        },
+        {
+          "type": "p",
+          "text": "In plain words: a 1% limit should be broken on about 1% of days, and the broken days should be scattered, not bunched together. Kupiec's (1995) test checks the first; Christoffersen's (1998) test adds the second. Both compare how likely the observed pattern of breaches is under the target rate with how likely it is under the rate that best fits what happened. A large gap means the target is implausible."
+        },
+        {
+          "type": "eq",
+          "latex": "LR_{uc} = -2 \\ln \\frac{(1-p)^{n-x}\\, p^{x}}{(1-\\hat p)^{n-x}\\, \\hat p^{x}}, \\qquad \\hat p = x/n",
+          "text": "LR_uc = −2 ln[ (1 − p)^(n−x) p^x / ((1 − p̂)^(n−x) p̂^x) ],   p̂ = x / n"
+        },
+        {
+          "type": "p",
+          "text": "Turning the statistic into a p-value normally needs a chi-square table. We used two exact shortcuts instead. A chi-square with one degree of freedom is the square of a standard normal, so its tail is erfc(√(x/2)). A chi-square with two degrees of freedom is an exponential distribution with mean 2, so its tail is e^(−x/2)."
+        },
+        {
+          "type": "eq",
+          "latex": "P(\\chi^2_1 > x) = \\operatorname{erfc}\\!\\left(\\sqrt{x/2}\\right), \\qquad P(\\chi^2_2 > x) = e^{-x/2}",
+          "text": "P(χ²₁ > x) = erfc(√(x/2)),   P(χ²₂ > x) = exp(−x/2)"
+        },
+        {
+          "type": "p",
+          "text": "For Christoffersen's test we count four kinds of consecutive day pairs (no breach then no breach, no breach then breach, and so on) and ask whether a breach is more likely right after another breach. One small helper treats 0 × log 0 as 0, which happens when a pair type never occurs."
+        },
+        {
+          "type": "code",
+          "file": "model/garch.py",
+          "text": "def kupiec(hits, p):\n    n, k = hits.size, int(hits.sum())\n    phat = k / n\n    lr = -2 * (_xlogy(n - k, 1 - p) + _xlogy(k, p) - _xlogy(n - k, 1 - phat) - _xlogy(k, phat))\n    return lr, math.erfc(math.sqrt(max(lr, 0) / 2))          # chi-square(1) tail"
+        },
+        {
+          "type": "code",
+          "file": "model/garch.py",
+          "text": "def christoffersen(hits, p):\n    h = hits.astype(int)\n    a, b = h[:-1], h[1:]\n    n00, n01 = int(np.sum((a == 0) & (b == 0))), int(np.sum((a == 0) & (b == 1)))\n    n10, n11 = int(np.sum((a == 1) & (b == 0))), int(np.sum((a == 1) & (b == 1)))\n    p01 = n01 / max(n00 + n01, 1)\n    p11 = n11 / max(n10 + n11, 1)\n    p1 = (n01 + n11) / max(n00 + n01 + n10 + n11, 1)\n    lr_ind = -2 * (_xlogy(n00 + n10, 1 - p1) + _xlogy(n01 + n11, p1)\n                   - _xlogy(n00, 1 - p01) - _xlogy(n01, p01)\n                   - _xlogy(n10, 1 - p11) - _xlogy(n11, p11))\n    lr_uc, _ = kupiec(hits, p)\n    lr_cc = lr_uc + lr_ind\n    return lr_cc, math.exp(-lr_cc / 2)                         # chi-square(2) tail"
+        },
+        {
+          "type": "h3",
+          "text": "A.9 The Benchmarks"
+        },
+        {
+          "type": "p",
+          "text": "The past-year rule is the standard deviation of the previous 250 trading days. Recomputing it from scratch every day would repeat the same additions thousands of times, so we keep running totals of returns and squared returns and subtract the day that drops out of the window. The RiskMetrics EWMA benchmark needed no new code at all: it is our variance recursion with ω = 0, α = 0.06, γ = 0 and β = 0.94."
+        },
+        {
+          "type": "h3",
+          "text": "A.10 How We Know It Works"
+        },
+        {
+          "type": "p",
+          "text": "Building from scratch means there is no library to trust, so every piece is checked by model/test_garch.py, which runs with make test."
+        },
+        {
+          "type": "table",
+          "title": "Checks on the from-scratch implementation",
+          "caption": "All checks pass. Simulated data uses ω = 0.02, α = 0.03, γ = 0.12, β = 0.88 and ν = 6.",
+          "header": [
+            "Check",
+            "What it proves"
+          ],
+          "rows": [
+            [
+              "Normal quantiles match tables to 10⁻⁸",
+              "Bisection and the erf formula are right"
+            ],
+            [
+              "t quantile matches the ν = 5 table to 10⁻³, and the normal for huge ν",
+              "The integration and change of variables are right"
+            ],
+            [
+              "Constraints hold on 1,000 random inputs",
+              "The optimizer can never produce an invalid model"
+            ],
+            [
+              "GJR with γ = 0 equals GARCH",
+              "The asymmetry term switches off cleanly"
+            ],
+            [
+              "Fitting 8,000 simulated days recovers the true parameters",
+              "Likelihood, constraints and optimizer work together"
+            ],
+            [
+              "The richer model fits simulated GJR-t data better than plain GARCH",
+              "The likelihood comparison points the right way"
+            ],
+            [
+              "Kupiec gives 0 at the exact rate and rejects double the rate",
+              "The backtest statistic and p-value are right"
+            ],
+            [
+              "Running-total rolling volatility equals a direct computation",
+              "The fast benchmark is exact"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The parameter-recovery check matters most. We generate 8,000 days of returns from a GJR-GARCH-t model whose settings we choose, then fit that data blind. Our fit recovers γ to within 0.04, β to within 0.03, α to within 0.03 and ν within 4.5 to 8.5. If any of the eight jobs above were wrong, the fit would drift away from the true values."
+        }
+      ],
+      "stage": 2
+    },
+    {
+      "title": "Appendix B. Original and Revised Models (Python + NumPy)",
       "code": "model/garch.py"
     },
     {
-      "title": "Appendix B. Nelder–Mead Optimizer (Python + NumPy)",
+      "title": "Appendix C. Nelder–Mead Optimizer (Python + NumPy)",
       "code": "model/optim.py"
     },
     {
-      "title": "Appendix C. Backtest Experiment (Python + NumPy)",
+      "title": "Appendix D. Backtest Experiment (Python + NumPy)",
       "code": "model/run_garch.py"
     },
     {
-      "title": "Appendix D. Repository and Deployment Blueprint",
+      "title": "Appendix E. Repository and Deployment Blueprint",
       "text": "The repository contains the NumPy models and tests (model/), the data downloader (tools/fetch_french.py) and data (data/), the experiment runner (model/run_garch.py), the GitHub Pages portal (index.html, style.css, script.js), the slide deck (presentations/), and local builders for the Word and PowerPoint versions (tools/). Every push to main deploys the static site through GitHub Actions. To reproduce all results and documents locally, run: make test && make garch && python3 tools/build_docx.py --stage 3 && python3 tools/build_pptx.py"
     }
   ],
@@ -928,6 +1281,6 @@
       "2": "Draft 2",
       "3": "Final Paper"
     },
-    "note": "Draft 1 = title, abstract, keywords, references. Draft 2 adds the body sections marked stage 2. Final adds stage 3 and the code appendices."
+    "note": "Draft 1 = title, abstract, keywords, references. Draft 2 adds the body sections marked stage 2 and Appendix A (building GARCH from scratch). Final adds stage 3 and the code appendices."
   }
 }
