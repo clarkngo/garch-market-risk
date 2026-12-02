@@ -94,6 +94,7 @@ class Builder:
         self.labels = paper["draft"]["labels"]
         self.doc = Document()
         self.n_table = self.n_fig = self.n_eq = 0
+        self.width = COL_WIDTH          # text width: one column in the body, full page in appendices
         st = self.doc.styles["Normal"]
         st.font.name, st.font.size = FONT, Pt(10)
         st.element.rPr.rFonts.set(qn("w:eastAsia"), FONT)
@@ -147,8 +148,8 @@ class Builder:
             for k, part in enumerate(parts):
                 last = k == len(parts) - 1
                 ep = para(self.doc, after=8 if last else 2, keep_next=not last)
-                ep.paragraph_format.tab_stops.add_tab_stop(Inches(1.55), WD_TAB_ALIGNMENT.CENTER)
-                ep.paragraph_format.tab_stops.add_tab_stop(COL_WIDTH, WD_TAB_ALIGNMENT.RIGHT)
+                ep.paragraph_format.tab_stops.add_tab_stop(int(self.width / 2), WD_TAB_ALIGNMENT.CENTER)
+                ep.paragraph_format.tab_stops.add_tab_stop(self.width, WD_TAB_ALIGNMENT.RIGHT)
                 r = ep.add_run("\t" + part.strip())
                 r.font.name, r.italic, r.font.size = MATH, True, Pt(9.5)
                 if last:
@@ -157,6 +158,15 @@ class Builder:
             self.table(b)
         elif t == "figure":
             self.figure(b)
+        elif t == "code":
+            self.code_lines(b["text"], before=2, after=8)
+
+    def code_lines(self, src, before=0, after=0):
+        lines = src.rstrip().split("\n")
+        for k, line in enumerate(lines):
+            cp = para(self.doc, line or " ", size=7.5, font=MONO, after=after if k == len(lines) - 1 else 0,
+                      before=before if k == 0 else 0)
+            cp.runs[0].font.color.rgb = RGBColor(0x1F, 0x1F, 0x1F)
 
     def pending(self, s):
         """Placeholder for a section written in a later draft."""
@@ -204,17 +214,22 @@ class Builder:
             rp.paragraph_format.left_indent = Inches(0.3)
             rp.paragraph_format.first_line_indent = Inches(-0.3)
 
+    def visible_appendices(self):
+        return [a for a in self.paper["appendix"] if a.get("stage", 3) <= self.stage]
+
     def appendix(self):
         sec = self.doc.add_section(WD_SECTION.NEW_PAGE)
         set_columns(sec, 1)
-        for i, a in enumerate(self.paper["appendix"]):
+        self.width = Inches(6.5)
+        for i, a in enumerate(self.visible_appendices()):
             para(self.doc, a["title"].upper(), bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
                  before=12 if i else 0, after=10, keep_next=True)
             if "code" in a:
                 with open(os.path.join(ROOT, a["code"])) as f:
-                    for line in f.read().rstrip().split("\n"):
-                        cp = para(self.doc, line or " ", size=7.5, font=MONO, after=0)
-                        cp.runs[0].font.color.rgb = RGBColor(0x1F, 0x1F, 0x1F)
+                    self.code_lines(f.read())
+            elif "blocks" in a:
+                for b in a["blocks"]:
+                    self.block(b)
             else:
                 para(self.doc, a["text"], align=WD_ALIGN_PARAGRAPH.JUSTIFY)
 
@@ -233,7 +248,7 @@ class Builder:
             for b in s["blocks"]:
                 self.block(b)
         self.references(len(self.paper["sections"]) + 1)
-        if self.stage >= 3:  # code appendices ship with the final paper
+        if self.visible_appendices():  # each appendix has a stage; code listings default to the final
             self.appendix()
         return self.save(out)
 

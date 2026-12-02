@@ -114,6 +114,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; color: var(--fg-dim); margin-bottom: -1px; }
 .tab.active { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
 pre.code { background: var(--code-bg); border: 1px solid var(--border); border-radius: 0 0 8px 8px; margin: 0; padding: 16px; overflow-x: auto; font: 13px/1.55 var(--mono); max-height: 560px; }
+pre.code.snippet { border-radius: 8px; margin: 8px 0 18px; max-height: none; }
+.appendix-title { font-size: 20px; margin-top: 28px; }
 .tok-c { color: var(--fg-dim); font-style: italic; }
 .tok-s { color: #1baf7a; }
 .tok-k { color: var(--accent); font-weight: 600; }

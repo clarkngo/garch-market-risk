@@ -64,6 +64,13 @@
         return ul;
       }
       case "table": return renderTable(b);
+      case "code": {
+        const pre = el("pre", { class: "code snippet" });
+        const code = el("code");
+        code.innerHTML = highlight(b.text);
+        pre.append(code);
+        return pre;
+      }
       case "figure": {
         nFig += 1;
         const f = el("figure");
@@ -104,6 +111,15 @@
     refs.append(ol);
     body.append(refs);
 
+    // Appendices written as prose (e.g. "Building GARCH From Scratch") render above the code tabs.
+    const ab = $("#appendixBody");
+    paper.appendix.filter((x) => x.blocks).forEach((a) => {
+      const id = a.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const wrap = el("div", { id, class: "appendix-part" });
+      wrap.append(el("h3", { class: "appendix-title" }, a.title));
+      a.blocks.forEach((b) => wrap.append(renderBlock(b)));
+      ab.append(wrap);
+    });
     const bp = paper.appendix.find((x) => x.text);
     if (bp) $("#blueprint").textContent = bp.text;
 
@@ -111,7 +127,7 @@
     const toc = $("#tocList");
     const items = [["abstract", "Abstract"], ["lab", "Interactive Lab"]]
       .concat(paper.sections.map((s) => [s.id, `${s.number}. ${s.title}`]))
-      .concat([["references", `${paper.sections.length + 1}. References`], ["code", `${paper.sections.length + 2}. Appendix & Code`]]);
+      .concat([["references", `${paper.sections.length + 1}. References`], ["code", `${paper.sections.length + 2}. Appendices`]]);
     items.forEach(([id, label]) => {
       const li = el("li");
       li.append(el("a", { href: `#${id}` }, label));
