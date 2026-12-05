@@ -379,7 +379,8 @@
             <li class="say">We built both from scratch in NumPy, fitted them on 1990–2014, and tested them on 2015–2026. The revised model fits unseen data better and was caught off guard far less often in the 2020 crash.</li>
           </ol>
         </div>
-        <p class="note">Draft 1's abstract is written as a plan and states no results. The numbers on this page come from our working prototype (<span class="mono">results/garch_results.md</span>), so they may change slightly before the final paper.</p>
+        <p class="note">These numbers are the final results reported in the paper (<span class="mono">results/garch_results.md</span>), and the final abstract states them.</p>
+        <p class="note"><b>Presentation split:</b> Clark presents the title, problem, motivation, baseline model, revised model, results, the code walkthrough (to 1:37) and the conclusion. Manas presents the agenda, background, data &amp; approach, what broke, the rest of the walkthrough (study-guide simulator and animation), future work and references. Both take questions.</p>
         <div class="quiz" data-quiz="pitch"></div>
       </section>
 
@@ -1521,7 +1522,7 @@
               <p class="plain">A test of whether one forecast's average score is significantly better than another's, or could be chance.</p>
               <dl class="facets">
                 <dt>In our paper</dt><dd>Not yet run. It's the right tool to formally test the log-score gap (1.337 vs 1.287).</dd>
-                <dt>If asked</dt><dd class="ask">"We report the gap; a formal significance test of it is planned for the final paper."</dd>
+                <dt>If asked</dt><dd class="ask">"We report the gap; a formal significance test of it is listed as future work in the paper."</dd>
               </dl>
             </article>
 
@@ -1543,7 +1544,7 @@
         <div class="sec-head">
           <span class="eyebrow">Section 6</span>
           <h2>Our numbers, explained</h2>
-          <p>Prototype results from <span class="mono">results/garch_results.md</span>. <span class="o">Blue</span> marks the original model, <span class="r">orange</span> the revised one.</p>
+          <p>Final results from <span class="mono">results/garch_results.md</span>, as reported in the paper. <span class="o">Blue</span> marks the original model, <span class="r">orange</span> the revised one.</p>
         </div>
 
         <h3>Fitted parameters (training, 1990–2014)</h3>
@@ -1839,14 +1840,14 @@
         <div class="refs">
           <div class="ref"><b>Engle (1982)</b><span>Invented ARCH: variance that depends on past squared shocks.</span></div>
           <div class="ref"><b>Bollerslev (1986)</b><span>GARCH: adds past variance, so one term captures long memory. Our original model.</span></div>
-          <div class="ref"><b>Bollerslev (1987)</b><span>GARCH with Student-t shocks for heavy tails. Half of our revision. (Held for Draft 2.)</span></div>
+          <div class="ref"><b>Bollerslev (1987)</b><span>GARCH with Student-t shocks for heavy tails. Half of our revision.</span></div>
           <div class="ref"><b>Glosten, Jagannathan &amp; Runkle (1993)</b><span>The γ term: bad news raises volatility more. The other half of our revision.</span></div>
           <div class="ref"><b>Kupiec (1995)</b><span>Unconditional coverage test: is the breach count right?</span></div>
           <div class="ref"><b>Christoffersen (1998)</b><span>Conditional coverage: are breaches also independent?</span></div>
           <div class="ref"><b>Hansen &amp; Lunde (2005)</b><span>Compared 330 volatility models: GARCH(1,1) is hard to beat for currencies, but for stock returns it loses to models with a leverage effect.</span></div>
-          <div class="ref"><b>Cont (2001)</b><span>The stylized facts of returns: heavy tails, clustering, asymmetry. (Held for Draft 2.)</span></div>
-          <div class="ref"><b>Nelder &amp; Mead (1965)</b><span>The simplex optimizer we implemented. (Held for Draft 2.)</span></div>
-          <div class="ref"><b>Harris et al. (2020)</b><span>NumPy, the only numerical library we use. (Held for Draft 2.)</span></div>
+          <div class="ref"><b>Cont (2001)</b><span>The stylized facts of returns: heavy tails, clustering, asymmetry.</span></div>
+          <div class="ref"><b>Nelder &amp; Mead (1965)</b><span>The simplex optimizer we implemented.</span></div>
+          <div class="ref"><b>Harris et al. (2020)</b><span>NumPy, the only numerical library we use.</span></div>
           <div class="ref"><b>French (2026)</b><span>The data library our returns come from.</span></div>
         </div>
         <p class="note">Terms mentioned on this page but not yet in our reference list: Black (1976) on the leverage effect, J.P. Morgan RiskMetrics (1996), Diebold &amp; Mariano (1995), and the Basel traffic-light rules. If we use them in the paper, add the citations first.</p>
