@@ -27,7 +27,10 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONT, MONO, MATH = "Verdana", "Courier New", "Cambria Math"
+# Course format: Verdana 9 throughout, except the title (18) and the author block (12).
+# Code listings and tables are also Verdana but smaller.
+FONT, MONO, MATH = "Verdana", "Verdana", "Verdana"
+BODY, TITLE, AUTHORS, CODE, TABLE = 9, 18, 12, 7, 7.5
 COL_WIDTH = Inches(3.1)
 
 
@@ -74,7 +77,7 @@ def add_marked_runs(p, text, size=None):
                 r.font.size = Pt(size)
 
 
-def para(doc, text="", size=10, bold=False, italic=False, align=None, before=0, after=8,
+def para(doc, text="", size=BODY, bold=False, italic=False, align=None, before=0, after=8,
          font=FONT, keep_next=False):
     p = doc.add_paragraph()
     if text:
@@ -96,27 +99,29 @@ class Builder:
         self.n_table = self.n_fig = self.n_eq = 0
         self.width = COL_WIDTH          # text width: one column in the body, full page in appendices
         st = self.doc.styles["Normal"]
-        st.font.name, st.font.size = FONT, Pt(10)
+        st.font.name, st.font.size = FONT, Pt(BODY)
         st.element.rPr.rFonts.set(qn("w:eastAsia"), FONT)
         sec = self.doc.sections[0]
         sec.page_width, sec.page_height = Inches(8.5), Inches(11)
         for side in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
             setattr(sec, side, Inches(1))
-        # Draft marker in the page header so circulated copies are never confused.
-        hp = sec.header.paragraphs[0]
-        hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        hr = hp.add_run(f"{self.labels[str(stage)]} · {paper['short_title']}")
-        hr.font.size, hr.font.color.rgb = Pt(8), RGBColor(0x80, 0x80, 0x80)
+        # Draft marker in the page header so circulated drafts are never confused;
+        # the final submission has no running header.
+        if stage < 3:
+            hp = sec.header.paragraphs[0]
+            hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            hr = hp.add_run(f"{self.labels[str(stage)]} · {paper['short_title']}")
+            hr.font.size, hr.font.color.rgb = Pt(BODY), RGBColor(0x80, 0x80, 0x80)
 
     # --- front matter -------------------------------------------------------
     def title_block(self):
         p, a = self.paper, self.paper["affiliation"]
-        para(self.doc, p["title"], size=18, align=WD_ALIGN_PARAGRAPH.CENTER, after=18)
+        para(self.doc, p["title"], size=TITLE, align=WD_ALIGN_PARAGRAPH.CENTER, after=18)
         names = [au["name"] for au in p["authors"]]
         emails = [au["email"] for au in p["authors"]]
         for line in names + [a["course"], a["program"], a["school"], a["university"]] + emails:
-            para(self.doc, line, size=12, align=WD_ALIGN_PARAGRAPH.CENTER, after=0)
-        para(self.doc, "Abstract", size=13, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+            para(self.doc, line, size=AUTHORS, align=WD_ALIGN_PARAGRAPH.CENTER, after=0)
+        para(self.doc, "Abstract", bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
              before=16, after=8)
         para(self.doc, p["abstract"], align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=10)
         kp = para(self.doc, align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=10)
@@ -137,7 +142,9 @@ class Builder:
             para(self.doc, b["text"], bold=True, before=4, after=8, keep_next=True)
         elif t == "list":
             for item in b["items"]:
-                lp = self.doc.add_paragraph(item, style="List Bullet")
+                lp = self.doc.add_paragraph(style="List Bullet")
+                lr = lp.add_run(item)
+                lr.font.name, lr.font.size = FONT, Pt(BODY)
                 lp.paragraph_format.space_after = Pt(4)
             para(self.doc, after=2)
         elif t == "eq":
@@ -151,7 +158,7 @@ class Builder:
                 ep.paragraph_format.tab_stops.add_tab_stop(int(self.width / 2), WD_TAB_ALIGNMENT.CENTER)
                 ep.paragraph_format.tab_stops.add_tab_stop(self.width, WD_TAB_ALIGNMENT.RIGHT)
                 r = ep.add_run("\t" + part.strip())
-                r.font.name, r.italic, r.font.size = MATH, True, Pt(9.5)
+                r.font.name, r.italic, r.font.size = MATH, True, Pt(BODY)
                 if last:
                     ep.add_run(f"\t({self.n_eq})")
         elif t == "table":
@@ -164,7 +171,7 @@ class Builder:
     def code_lines(self, src, before=0, after=0):
         lines = src.rstrip().split("\n")
         for k, line in enumerate(lines):
-            cp = para(self.doc, line or " ", size=7.5, font=MONO, after=after if k == len(lines) - 1 else 0,
+            cp = para(self.doc, line or " ", size=CODE, font=MONO, after=after if k == len(lines) - 1 else 0,
                       before=before if k == 0 else 0)
             cp.runs[0].font.color.rgb = RGBColor(0x1F, 0x1F, 0x1F)
 
@@ -175,12 +182,23 @@ class Builder:
         planned = [b["text"] for b in s["blocks"] if b["type"] == "h3"]
         if planned:
             para(self.doc, "Planned subsections: " + "; ".join(planned) + ".", italic=True,
-                 size=9, after=10).runs[0].font.color.rgb = RGBColor(0x60, 0x60, 0x60)
+                 after=10).runs[0].font.color.rgb = RGBColor(0x60, 0x60, 0x60)
 
     def table(self, b):
-        self.n_table += 1
         header, rows = (results_table(self.results) if b.get("source") == "results"
                         else (b["header"], b["rows"]))
+        if len(header) >= 6 and self.width == COL_WIDTH:
+            # Too wide for one column: break to a full-width section for the table, then resume two columns.
+            set_columns(self.doc.add_section(WD_SECTION.CONTINUOUS), 1)
+            self.width = Inches(6.5)
+            self._table(b, header, rows)
+            set_columns(self.doc.add_section(WD_SECTION.CONTINUOUS), 2)
+            self.width = COL_WIDTH
+        else:
+            self._table(b, header, rows)
+
+    def _table(self, b, header, rows):
+        self.n_table += 1
         para(self.doc, f"Table {self.n_table}", bold=True, after=0, before=4, keep_next=True)
         para(self.doc, b["title"], italic=True, after=4, keep_next=True)
         tbl = self.doc.add_table(rows=1 + len(rows), cols=len(header))
@@ -191,10 +209,12 @@ class Builder:
                 cell = tbl.cell(i, j)
                 cell.text = ""
                 r = cell.paragraphs[0].add_run(val)
-                r.font.size, r.bold = Pt(7.5), i == 0
+                r.font.size, r.bold, r.font.name = Pt(TABLE), i == 0, FONT
                 if i == 0:
                     shade(cell, "F2F2F2")
-        para(self.doc, b["caption"], italic=True, size=9, before=2, after=10)
+                if True:  # keep the table (and its caption) on one page
+                    cell.paragraphs[0].paragraph_format.keep_with_next = True
+        para(self.doc, b["caption"], italic=True, before=2, after=10)
 
     def figure(self, b):
         self.n_fig += 1
@@ -202,7 +222,7 @@ class Builder:
         para(self.doc, b["title"], italic=True, after=4, keep_next=True)
         fp = para(self.doc, align=WD_ALIGN_PARAGRAPH.CENTER, after=2, keep_next=True)
         fp.add_run().add_picture(os.path.join(ROOT, b["src"]), width=COL_WIDTH)
-        para(self.doc, b["caption"], italic=True, size=9, after=10)
+        para(self.doc, b["caption"], italic=True, after=10)
 
     # --- back matter --------------------------------------------------------
     def references(self, number=None):
@@ -210,7 +230,7 @@ class Builder:
         refs = [r["text"] for r in self.paper["references"] if r["stage"] <= self.stage]
         for ref in sorted(refs, key=str.lower):
             rp = para(self.doc, after=6)
-            add_marked_runs(rp, ref, size=9)
+            add_marked_runs(rp, ref, size=BODY)
             rp.paragraph_format.left_indent = Inches(0.3)
             rp.paragraph_format.first_line_indent = Inches(-0.3)
 

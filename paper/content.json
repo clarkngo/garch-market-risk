@@ -1,7 +1,7 @@
 {
   "title": "Forecasting Market Risk from Scratch: Revising GARCH into an Asymmetric, Heavy-Tailed Model for Value-at-Risk",
   "short_title": "Forecasting Market Risk from Scratch",
-  "status": "Draft 1 submitted (title, abstract, keywords, references). The sections below are working drafts from our prototype and will be revised for Draft 2 and the final paper.",
+  "status": "Final paper. All sections, results and code appendices are complete.",
   "authors": [
     {
       "name": "Clark Jason Ngo",
@@ -18,7 +18,7 @@
     "school": "School of Technology & Computing",
     "university": "City University of Seattle"
   },
-  "abstract": "After a calm stretch, it is easy to assume tomorrow will be calm too. Financial markets do not behave that way: quiet periods end suddenly, turbulent days tend to cluster, and large losses happen far more often than a bell curve suggests. Banks and investors summarize this risk with Value-at-Risk, the loss they expect to exceed on only a small share of days. A model that underestimates risk in turbulent periods fails exactly when it matters most. This paper studies how to forecast daily market risk from first principles. We begin with GARCH(1,1), a standard model in which today's risk depends on yesterday's surprise and yesterday's risk. We then revise two of its assumptions: that good and bad news affect risk equally, and that returns follow a normal distribution. Both models, including the maximum-likelihood fitting, will be derived and implemented from scratch in NumPy. We will estimate them on historical daily US stock market returns, forecast risk on a later period the models have not seen, and compare them using standard Value-at-Risk backtests. The goal is to explain, in plain terms, why a volatility model works, where it breaks, and how a targeted revision improves it.",
+  "abstract": "After a calm stretch, it is easy to assume tomorrow will be calm too, but financial markets do not behave that way: turbulent days cluster, and large losses happen far more often than a bell curve suggests. This paper forecasts daily US stock market risk from first principles. We derive GARCH(1,1) with normal shocks and implement it, including maximum-likelihood fitting and a Nelder–Mead optimizer, entirely in NumPy. Checking its assumptions against 25 years of daily returns shows two that fail: good and bad news do not affect risk equally, and extreme days are far more common than a normal distribution allows. We revise exactly those two assumptions, producing a GJR-GARCH(1,1) model with Student-t shocks. Fitted on 1990–2014 and evaluated on 2015 to August 2026, the revised model lowers AIC by 388, has the best out-of-sample log-likelihood of six models, and passes both the Kupiec and Christoffersen backtests at the 5% level. At the 1% level every model breaches too often, but the revised model comes closest (51 breaches against 60 for the original, with about 29 expected) and was breached on only 2 days during the February–April 2020 crash, against 6 for the original. In this data, bad surprises, not good ones, drive volatility.",
   "keywords": "Volatility Forecasting, GARCH, GJR-GARCH, Value-at-Risk, Maximum Likelihood Estimation, Backtesting",
   "sections": [
     {
@@ -246,7 +246,7 @@
         {
           "type": "eq",
           "latex": "-\\ell(\\omega, \\alpha, \\beta) = \\tfrac{1}{2} \\sum_{t=1}^{T} \\left[ \\ln 2\\pi + \\ln \\sigma_t^2 + \\frac{e_t^2}{\\sigma_t^2} \\right]",
-          "text": "−ℓ(ω, α, β) = ½ Σₜ [ln 2π + ln σ²ₜ + e²ₜ / σ²ₜ]"
+          "text": "−ℓ(ω, α, β) =   ½ Σₜ [ln 2π + ln σ²ₜ + e²ₜ / σ²ₜ]"
         },
         {
           "type": "h3",
@@ -259,7 +259,7 @@
         {
           "type": "eq",
           "latex": "\\omega = e^{z_0}, \\qquad [\\alpha, \\beta] = \\frac{[e^{z_1}, e^{z_2}]}{1 + e^{z_1} + e^{z_2}}",
-          "text": "ω = exp(z₀),   [α, β] = [exp(z₁), exp(z₂)] / (1 + exp(z₁) + exp(z₂))"
+          "text": "ω = exp(z₀),   [α, β] = [exp(z₁), exp(z₂)]   / (1 + exp(z₁) + exp(z₂))"
         },
         {
           "type": "p",
@@ -457,7 +457,7 @@
         {
           "type": "eq",
           "latex": "\\sigma_t^2 = \\omega + \\left(\\alpha + \\gamma\\, \\mathbb{1}[e_{t-1} < 0]\\right) e_{t-1}^2 + \\beta \\sigma_{t-1}^2",
-          "text": "σ²ₜ = ω + (α + γ·1[eₜ₋₁ < 0]) e²ₜ₋₁ + β σ²ₜ₋₁"
+          "text": "σ²ₜ = ω + (α + γ·1[eₜ₋₁ < 0]) e²ₜ₋₁   + β σ²ₜ₋₁"
         },
         {
           "type": "p",
@@ -474,7 +474,7 @@
         {
           "type": "eq",
           "latex": "\\ell_t = \\ln\\Gamma\\left(\\tfrac{\\nu+1}{2}\\right) - \\ln\\Gamma\\left(\\tfrac{\\nu}{2}\\right) - \\tfrac{1}{2}\\ln\\big(\\pi(\\nu-2)\\big) - \\tfrac{1}{2}\\ln\\sigma_t^2 - \\tfrac{\\nu+1}{2}\\ln\\left(1 + \\frac{e_t^2}{\\sigma_t^2(\\nu-2)}\\right)",
-          "text": "ℓₜ = ln Γ((ν+1)/2) − ln Γ(ν/2) − ½ ln(π(ν−2)) − ½ ln σ²ₜ   − ((ν+1)/2) ln(1 + e²ₜ / (σ²ₜ(ν−2)))"
+          "text": "ℓₜ = ln Γ((ν+1)/2) − ln Γ(ν/2)   − ½ ln(π(ν−2)) − ½ ln σ²ₜ   − ((ν+1)/2) ln(1 + e²ₜ / (σ²ₜ(ν−2)))"
         },
         {
           "type": "p",
@@ -731,7 +731,7 @@
         },
         {
           "type": "p",
-          "text": "At 1%, every model breaches too often and all are rejected, but the revised model comes closest (51 breaches vs 60 for the original) and was caught out on only 2 days during the COVID crash. At 5%, both GARCH models pass both tests. The rolling rule has the most cautious average limit at 1% yet the most breaches, because its caution arrives at the wrong time: it adapts too slowly going into a crisis and stays cautious long after."
+          "text": "At 1%, every model breaches too often and all are rejected, but the revised model comes closest (51 breaches vs 60 for the original) and was caught out on only 2 days during the COVID crash. At 5%, the original and the revised model both pass both tests. The rolling rule has the most cautious average limit at 1% yet the most breaches, because its caution arrives at the wrong time: it adapts too slowly going into a crisis and stays cautious long after."
         },
         {
           "type": "h3",
@@ -918,7 +918,7 @@
         {
           "type": "table",
           "title": "The eight jobs a GARCH library does, and where we wrote each one",
-          "caption": "Function names refer to model/garch.py and model/optim.py in our repository; the full listings are printed in Appendices B and C of the final paper.",
+          "caption": "Function names refer to model/garch.py and model/optim.py in our repository; the full listings are printed in Appendices B and C.",
           "header": [
             "Job",
             "In plain words",
@@ -1065,7 +1065,7 @@
         },
         {
           "type": "p",
-          "text": "With d parameters the simplex has d + 1 points, so 5 points for the original model and 7 for the revised one. Each step uses one of four moves, measured from the centroid c of all points except the worst, x_w:"
+          "text": "With d parameters the simplex has d + 1 points, so 4 points for the original model and 6 for the revised one. Each step uses one of four moves, measured from the centroid c of all points except the worst, x_w:"
         },
         {
           "type": "eq",
@@ -1074,7 +1074,7 @@
         },
         {
           "type": "p",
-          "text": "We stop when the best and worst points' scores agree to within a relative 10⁻¹⁰, or after 5,000 steps. We chose Nelder–Mead because it needs only the score, not its derivatives. Derivatives of the GARCH likelihood have to be carried back through the whole day-by-day recursion, which is long and error-prone to derive by hand; with only 4 to 6 parameters, a derivative-free method is reliable and fast enough. The whole optimizer is about 30 lines."
+          "text": "We stop when the best and worst points' scores agree to within a relative 10⁻¹⁰, or after 5,000 steps. We chose Nelder–Mead because it needs only the score, not its derivatives. Derivatives of the GARCH likelihood have to be carried back through the whole day-by-day recursion, which is long and error-prone to derive by hand; with only 3 to 5 parameters, a derivative-free method is reliable and fast enough. The whole optimizer is about 30 lines."
         },
         {
           "type": "code",
@@ -1271,11 +1271,11 @@
     },
     {
       "title": "Appendix E. Repository and Deployment Blueprint",
-      "text": "The repository contains the NumPy models and tests (model/), the data downloader (tools/fetch_french.py) and data (data/), the experiment runner (model/run_garch.py), the GitHub Pages portal (index.html, style.css, script.js), the slide deck (presentations/), and local builders for the Word and PowerPoint versions (tools/). Every push to main deploys the static site through GitHub Actions. To reproduce all results and documents locally, run: make test && make garch && python3 tools/build_docx.py --stage 3 && python3 tools/build_pptx.py"
+      "text": "The repository contains the NumPy models and tests (model/), the data downloader (tools/fetch_french.py) and data (data/), the experiment runner (model/run_garch.py), the GitHub Pages portal (index.html, style.css, script.js), the slide deck (presentations/), and local builders for the Word and PowerPoint versions (tools/). Every push to main deploys the static site through GitHub Actions. To reproduce all results and documents locally, run: make test && make garch && python3 tools/build_docx.py --stage 3 && python3 tools/build_pptx.py. Repository: https://github.com/clarkngo/garch-market-risk. Research portal: https://clarkngo.github.io/garch-market-risk/. Slides: https://clarkngo.github.io/garch-market-risk/presentations/ds623-garch-market-risk.html."
     }
   ],
   "draft": {
-    "stage": 1,
+    "stage": 3,
     "labels": {
       "1": "Draft 1",
       "2": "Draft 2",
