@@ -316,6 +316,21 @@
     .hrow .htrack { grid-column: 1 / -1; grid-row: 2; }
     .plain-card { padding: 16px; }
   }
+
+  .symtab table { font-size: 0.88rem; }
+  .symtab td, .symtab th { white-space: normal; vertical-align: top; text-align: left; }
+  .symtab td.sym { font: 600 1.1rem var(--display); white-space: nowrap; }
+  .symtab td:nth-child(2) { color: var(--muted); font-style: italic; white-space: nowrap; }
+  .symtab td:nth-child(3) { font-weight: 600; }
+  .trio { display: grid; gap: 14px; }
+  .family { display: grid; gap: 6px; justify-items: start; }
+  .fam { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--paper); display: grid; gap: 2px; min-width: 260px; }
+  .fam b { font: 600 1rem var(--display); }
+  .fam span { font-size: 0.85rem; } .fam small { color: var(--muted); }
+  .fam.r-fam { border-color: var(--rev); box-shadow: inset 3px 0 0 var(--rev); }
+  .family .arrow { font: 500 0.8rem var(--mono); color: var(--muted); padding-left: 18px; }
+  .family .arrow::before { content: "↓  "; }
+  @media (max-width: 640px) { .fam { min-width: 0; width: 100%; } }
 </style>
 </head>
 <body>
@@ -349,7 +364,7 @@
         <li><a href="#pitch">The paper in one minute</a></li>
         <li><a href="#ideas">Four ideas to own</a></li>
         <li><a href="#feel">Feel the model</a></li>
-        <li><a href="#plain">Equations, dumbed down</a></li>
+        <li><a href="#plain">Symbols &amp; equations, dumbed down</a></li>
         <li><a href="#glossary">Glossary</a></li>
         <li><a href="#numbers">Our numbers, explained</a></li>
         <li><a href="#questions">Tough questions</a></li>
@@ -462,29 +477,93 @@
       <section id="plain">
         <div class="sec-head">
           <span class="eyebrow">Section 4</span>
-          <h2>The equations, dumbed down</h2>
-          <p>Every equation in the paper, rebuilt from zero. Each card starts with an everyday picture, then decodes the symbols one by one, then plugs in our real numbers. If a symbol scares you, find it in the decoder: it is always just a number with a job.</p>
+          <h2>Symbols &amp; equations, dumbed down</h2>
+          <p>Every symbol, named and pronounced; the three ideas people forget most (kurtosis, persistence, and whether GJR-GARCH is new); then every equation in the paper, rebuilt from zero. Each equation card starts with an everyday picture, then decodes the symbols one by one, then plugs in our real numbers. If a symbol scares you, find it in the decoder: it is always just a number with a job.</p>
         </div>
 
         <div class="decoder-big">
-          <span class="eyebrow">The whole cast of symbols</span>
-          <div class="dgrid">
-            <div><b>r</b><span>today's return: how much the market moved, in %</span></div>
-            <div><b>μ</b> <i>mu</i><span>the average day (about +0.04%)</span></div>
-            <div><b>e</b><span>the surprise: today's move minus the average day</span></div>
-            <div><b>σ</b> <i>sigma</i><span>volatility: how big a typical move is right now, in %</span></div>
-            <div><b>σ²</b><span>variance: volatility squared (easier for the math, harder to picture)</span></div>
-            <div><b>z</b><span>a random "dice roll" with typical size 1</span></div>
-            <div><b>ω</b> <i>omega</i><span>a tiny floor of risk that is always there</span></div>
-            <div><b>α</b> <i>alpha</i><span>how hard risk reacts to any surprise</span></div>
-            <div><b>γ</b> <i>gamma</i><span>extra reaction that only fires after a bad day</span></div>
-            <div><b>β</b> <i>beta</i><span>memory: how much of today's risk carries to tomorrow</span></div>
-            <div><b>ν</b> <i>nu</i><span>tail knob: low = crashes common, high = bell curve</span></div>
-            <div><b>q</b><span>how many "typical moves" down the 1-in-100 line sits</span></div>
-            <div><b>t, t−1</b><span>today and yesterday (subscripts are just dates)</span></div>
-            <div><b>𝟙[…]</b><span>a light switch: 1 if the thing in brackets is true, else 0</span></div>
+          <span class="eyebrow">The whole cast of symbols: what they're called and how to say them</span>
+          <div class="tbl symtab">
+            <table>
+              <thead><tr><th>Symbol</th><th>Say it</th><th>Name</th><th>What it means here</th></tr></thead>
+              <tbody>
+              <tr><td class="sym">r</td><td>r</td><td>return</td><td>How much the market moved today, in %.</td></tr>
+              <tr><td class="sym">μ</td><td>"mew"</td><td>mu</td><td>The average day (about +0.04%).</td></tr>
+              <tr><td class="sym">e</td><td>"ee"</td><td>error / surprise (also written ε, epsilon)</td><td>Today's move minus the average day. Not Euler's number here.</td></tr>
+              <tr><td class="sym">σ</td><td>"SIG-muh"</td><td>sigma</td><td>Volatility: how big a typical move is right now, in %.</td></tr>
+              <tr><td class="sym">σ²</td><td>"sigma squared"</td><td>variance</td><td>Volatility squared. Easier for the math, harder to picture.</td></tr>
+              <tr><td class="sym">σ̄²</td><td>"sigma-bar squared"</td><td>long-run variance</td><td>The level risk drifts back to after storms or calm spells.</td></tr>
+              <tr><td class="sym">z</td><td>"zee"</td><td>standardized shock</td><td>A random "dice roll" with average 0 and typical size 1.</td></tr>
+              <tr><td class="sym">ω</td><td>"oh-MAY-guh"</td><td>omega</td><td>A tiny floor of risk that is always there.</td></tr>
+              <tr><td class="sym">α</td><td>"AL-fuh"</td><td>alpha</td><td>How hard risk reacts to any surprise (the reaction knob).</td></tr>
+              <tr><td class="sym">γ</td><td>"GAM-uh"</td><td>gamma</td><td>Extra reaction that only fires after a bad day (the GJR term).</td></tr>
+              <tr><td class="sym">β</td><td>"BAY-tuh"</td><td>beta</td><td>Memory: how much of today's risk carries into tomorrow.</td></tr>
+              <tr><td class="sym">ν</td><td>"new"</td><td>nu (degrees of freedom)</td><td>The tail knob of the Student-t: low = crashes common, high = bell curve.</td></tr>
+              <tr><td class="sym">q</td><td>"cue"</td><td>quantile</td><td>How many typical moves down the 1-in-100 line sits (−2.33 or −2.51).</td></tr>
+              <tr><td class="sym">t, t−1</td><td>"t", "t minus one"</td><td>time index</td><td>Today and yesterday. Subscripts are just dates.</td></tr>
+              <tr><td class="sym">𝟙[…]</td><td>"indicator of …"</td><td>indicator function</td><td>A light switch: 1 if the thing in brackets is true, otherwise 0.</td></tr>
+              <tr><td class="sym">~</td><td>"is distributed as"</td><td>tilde</td><td>"z ~ N(0,1)" reads "z follows a standard normal distribution".</td></tr>
+              <tr><td class="sym">iid</td><td>"eye-eye-dee"</td><td>independent and identically distributed</td><td>Each day's dice roll is fresh and comes from the same dice.</td></tr>
+              <tr><td class="sym">N(0, 1)</td><td>"normal zero one"</td><td>standard normal</td><td>The bell curve with average 0 and spread 1.</td></tr>
+              <tr><td class="sym">t<sub>ν</sub></td><td>"t with nu degrees of freedom"</td><td>Student-t distribution</td><td>A bell curve with fatter tails.</td></tr>
+              <tr><td class="sym">Σ</td><td>"sum" (capital SIG-muh)</td><td>summation</td><td>Add up the thing that follows, over every day.</td></tr>
+              <tr><td class="sym">ℓ</td><td>"ell"</td><td>log-likelihood</td><td>Total "how believable was the real history" score. −ℓ is the surprise score we minimize.</td></tr>
+              <tr><td class="sym">ln</td><td>"natural log" or "L-N"</td><td>natural logarithm</td><td>Turns multiplying tiny probabilities into adding manageable numbers.</td></tr>
+              <tr><td class="sym">Γ</td><td>"capital GAM-uh"</td><td>gamma function</td><td>A smooth version of factorial, used in the Student-t formula. Unrelated to the γ knob.</td></tr>
+              <tr><td class="sym">π</td><td>"pie"</td><td>pi</td><td>3.14159…, appears in the bell-curve formula.</td></tr>
+              <tr><td class="sym">θ</td><td>"THAY-tuh"</td><td>theta</td><td>The angle in x = tan θ, the trick that turns an infinite tail into a finite range.</td></tr>
+              <tr><td class="sym">λ</td><td>"LAM-duh"</td><td>lambda</td><td>EWMA's decay: 0.94 means each older day counts 6% less.</td></tr>
+              <tr><td class="sym">p</td><td>"pee"</td><td>target breach rate</td><td>1% or 5%: how often the loss limit should be broken.</td></tr>
+              <tr><td class="sym">p̂</td><td>"pee-hat"</td><td>observed breach rate</td><td>How often it actually was broken (the hat means "estimated from data").</td></tr>
+              <tr><td class="sym">χ²</td><td>"KAI-squared" (rhymes with sky)</td><td>chi-squared distribution</td><td>The yardstick that turns a backtest score into a p-value.</td></tr>
+              <tr><td class="sym">h</td><td>"aitch"</td><td>half-life</td><td>Days until half of a shock to risk has faded (≈ 64–67).</td></tr>
+              <tr><td class="sym">n, k</td><td>"en", "kay"</td><td>sample size, parameter count</td><td>Number of days; number of knobs the model fits (used in AIC/BIC).</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
+
+        <div class="trio">
+          <article class="plain-card" id="kurtosis">
+            <div class="pc-head"><span class="step">?</span><h3>What is kurtosis?</h3></div>
+            <p class="picture"><b>In one line:</b> kurtosis measures how often <em>extreme</em> days happen compared with ordinary days. High kurtosis = "fat tails": mostly quiet days, plus occasional huge ones.</p>
+            <p>Pronounced "ker-TOE-sis". A bell curve always has kurtosis 3, so 3 is the yardstick. Anything well above 3 means crashes are more common than a bell curve would admit.</p>
+            <div class="hbars" id="kurtBars"></div>
+            <p class="example"><b>Our numbers:</b> 11.3 in training and 16.7 in testing, against 3 for a bell curve. In plain terms, days beyond 4 typical moves happened 0.60% of the time, about 100× the 0.006% a bell curve allows. That is why we switched to Student-t shocks.</p>
+            <p class="takeaway">Kurtosis is the "how wild are the tails" number. Ours says: very.</p>
+          </article>
+
+          <article class="plain-card" id="persistence">
+            <div class="pc-head"><span class="step">?</span><h3>What is persistence?</h3></div>
+            <p class="picture"><b>In one line:</b> persistence is the share of today's <em>extra</em> risk that is still there tomorrow. It measures how long a storm lingers.</p>
+            <p>For GARCH it is α + β; for GJR it is α + γ/2 + β (γ counts half because bad days happen about half the time). It must stay below 1, or shocks would never fade.</p>
+            <div class="recipe">
+              <div>0.50</div><p>Half the extra risk is gone each day: storms vanish in days.</p>
+              <div>0.90</div><p>Half-life about a week.</p>
+              <div>0.989 (ours)</div><p>Keeps 98.9% each day: half-life about 64 trading days, roughly 3 months.</p>
+              <div>1.00</div><p>Never fades: not allowed.</p>
+            </div>
+            <p class="takeaway">Persistence near 1 = "risk has a long memory". See step 7 below for the decay chart.</p>
+          </article>
+
+          <article class="plain-card" id="gjr-new">
+            <div class="pc-head"><span class="step">?</span><h3>Is GJR-GARCH a totally new model?</h3></div>
+            <p class="picture"><b>No.</b> GJR-GARCH is ordinary GARCH with <em>one extra term</em> added. It was published in 1993 by Glosten, Jagannathan and Runkle (the G, J and R). We did not invent it, and we should never claim to.</p>
+            <div class="family">
+              <div class="fam"><b>ARCH</b><span>Engle, 1982</span><small>risk reacts to recent surprises</small></div>
+              <div class="arrow">+ memory term β</div>
+              <div class="fam"><b>GARCH(1,1)</b><span>Bollerslev, 1986</span><small>our original model</small></div>
+              <div class="arrow">+ bad-news term γ</div>
+              <div class="fam"><b>GJR-GARCH</b><span>Glosten, Jagannathan &amp; Runkle, 1993</span><small>asymmetry</small></div>
+              <div class="arrow">+ Student-t shocks</div>
+              <div class="fam r-fam"><b>GJR-GARCH-t</b><span>t shocks from Bollerslev, 1987</span><small>our revised model</small></div>
+            </div>
+            <p>Set γ = 0 and let ν grow huge, and the revised model turns back into the original exactly. That's why the paper calls it a <b>strict extension</b>: the same model with two assumptions relaxed.</p>
+            <p class="example"><b>What is new in our work:</b> not the model, but building every piece from scratch in NumPy, checking which assumptions fail on our data, adding one fix at a time (we fit all four combinations), and testing them on 2015–2026 data the models never saw.</p>
+            <p class="takeaway">If asked "did you invent this model?": "No. We took the standard GARCH model, found the two assumptions our data rejects, and applied the published fixes for exactly those two."</p>
+          </article>
+        </div>
+        <div class="quiz" data-quiz="vocab"></div>
 
         <!-- 1 -->
         <article class="plain-card">
@@ -2003,6 +2082,14 @@
 (function () {
   // ---------- Mini-quiz bank: a = index of the right option ----------
   var Q = {
+    vocab: [
+      { q: "What does kurtosis measure?", o: ["The average return", "How often extreme days happen compared with ordinary days", "How fast risk fades", "The direction of tomorrow's move"], a: 1, w: "Fat tails. A bell curve has 3; ours is 11–17." },
+      { q: "Persistence of 0.989 means…", o: ["98.9% of days are calm", "98.9% of today's extra risk is still there tomorrow", "The model is 98.9% accurate", "Risk doubles daily"], a: 1, w: "So a shock takes about 64 trading days to fade by half." },
+      { q: "Is GJR-GARCH a new model we invented?", o: ["Yes, it's our contribution", "No: it's GARCH plus one published extra term (Glosten, Jagannathan & Runkle, 1993)", "No: it's unrelated to GARCH", "Yes, with SciPy"], a: 1, w: "Our contribution is building it from scratch and testing which fixes help." },
+      { q: "How do you say ν, and what is it?", o: ["\"vee\", volatility", "\"new\", the Student-t tail knob (degrees of freedom)", "\"mew\", the average", "\"nu-bar\", the floor"], a: 1, w: "Low ν = fat tails; ours is about 8." },
+      { q: "Which Greek letter is the bad-news term?", o: ["α (alpha)", "β (beta)", "γ (gamma)", "ω (omega)"], a: 2, w: "γ switches on only after a negative surprise." },
+      { q: "Set γ = 0 and let ν grow huge. The revised model becomes…", o: ["EWMA", "The original GARCH(1,1) exactly", "A rolling window", "Nothing sensible"], a: 1, w: "That's why it's a strict extension." }
+    ],
     pitch: [
       { q: "In one sentence, what does our model forecast?", o: ["Whether the market goes up or down tomorrow", "How big tomorrow's market moves are likely to be", "Next year's average return", "Which stocks to buy"], a: 1, w: "GARCH forecasts the size of moves (volatility), not their direction." },
       { q: "What are the two fixes the revised model makes?", o: ["More data and a faster computer", "Bad days raise risk more, and crash-sized moves are allowed", "A longer window and a higher confidence level", "It removes the average return and the floor"], a: 1, w: "Asymmetry (GJR's γ) and heavy tails (Student-t)." },
@@ -2333,6 +2420,9 @@
     });
     if (refLabel) { var n = document.createElement("p"); n.className = "hnote"; n.textContent = refLabel; box.appendChild(n); }
   }
+  hbars("kurtBars", [
+    ["Bell curve", 3, "mut", "3"], ["Our training data (1990–2014)", 11.3, "o", "11.3"], ["Our test data (2015–2026)", 16.7, "r", "16.7"]
+  ], 18);
   hbars("scoreBars", [
     ["−5% day, A said σ = 1%", 13.42, "loss", "13.42"],
     ["−5% day, B said σ = 3%", 3.41, "good", "3.41"],
