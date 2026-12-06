@@ -283,7 +283,7 @@
   .hrow { display: grid; grid-template-columns: 190px minmax(0, 1fr) 54px; gap: 10px; align-items: center; font-size: 0.86rem; }
   .htrack { position: relative; height: 16px; background: var(--tint); border-radius: 4px; }
   .hfill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
-  .hfill.loss { background: var(--loss); } .hfill.good { background: var(--good); } .hfill.o { background: var(--orig); } .hfill.r { background: var(--rev); } .hfill.mut { background: var(--muted); opacity: 0.6; }
+  .hfill.loss { background: var(--loss); } .hfill.good { background: var(--good); } .hfill.o { background: var(--orig); } .hfill.r { background: var(--rev); } .hfill.mut { background: var(--muted); opacity: 0.6; } .hfill.tr { background: var(--muted); opacity: 0.45; } .hfill.te { background: var(--loss); opacity: 0.85; }
   .href { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--ink); z-index: 1; }
   .hval { font-family: var(--mono); text-align: right; }
   .hnote { font-size: 0.8rem; color: var(--muted); }
@@ -394,6 +394,7 @@
         <li><a href="#plain">Symbols &amp; equations, dumbed down</a></li>
         <li><a href="#glossary">Glossary</a></li>
         <li><a href="#numbers">Our numbers, explained</a></li>
+        <li><a href="#crises">The crises in our data</a></li>
         <li><a href="#questions">Tough questions</a></li>
         <li><a href="#words">Say this, not that</a></li>
         <li><a href="#formulas">Formula sheet</a></li>
@@ -892,12 +893,39 @@
         </article>
 
         <!-- 16 -->
-        <article class="plain-card">
+        <article class="plain-card" id="aic-bic">
           <div class="pc-head"><span class="step">16</span><h3>AIC and BIC: fit score with a fee per knob</h3></div>
-          <div class="eqline">AIC = 2 × (total surprise) + 2 × (number of knobs)</div>
-          <p class="picture"><b>Everyday picture:</b> judging a recipe: taste matters, but every extra ingredient costs you a point. A fancier model must earn its extra knobs.</p>
-          <p class="example"><b>Our numbers:</b> the revised model has 2 more knobs (γ, ν), so it pays 4 more points, but its fit improves by about 392, so its AIC drops by 388 (16,799 → 16,411). BIC charges more per knob (ln n ≈ 8.7 each) and gives the same verdict.</p>
-          <p class="takeaway">Lower AIC/BIC = better fit after paying for complexity.</p>
+          <div class="eqline">AIC = 2 × (total surprise) + 2 × k &nbsp;&nbsp;&nbsp; BIC = 2 × (total surprise) + k × ln n</div>
+          <p><b>In one line:</b> AIC and BIC each give a model one number that rewards a good fit, minus a charge for every parameter it uses. <b>Lower is better.</b></p>
+          <p><b>The names:</b> <b>AIC</b> = <em>Akaike Information Criterion</em> (say "ah-KAH-ee-keh"), after Hirotugu Akaike (1974). <b>BIC</b> = <em>Bayesian Information Criterion</em>, also called the <em>Schwarz criterion</em>, after Gideon Schwarz (1978). "Criterion" just means "a score for choosing".</p>
+          <p class="picture"><b>Everyday picture:</b> a cooking contest where taste is scored, but every extra ingredient costs you points. A dish with 20 ingredients must taste a lot better than a dish with 4 to win. AIC charges a small fee per ingredient; BIC charges a bigger one.</p>
+          <div class="recipe">
+            <div>total surprise (−ℓ)</div><p>The model's surprise score on the training days: lower means the real history looked more believable to the model. This is the number our optimizer minimizes.</p>
+            <div>k</div><p>The number of knobs (parameters) the model fits: 4 for the original (μ, ω, α, β), 6 for the revised (adds γ and ν).</p>
+            <div>2 × k</div><p>AIC's fee: 2 points per knob.</p>
+            <div>k × ln n</div><p>BIC's fee: ln(6,301 training days) ≈ 8.7 points per knob. With lots of data, BIC is the stricter judge.</p>
+          </div>
+          <p><b>Why charge a fee at all?</b> Adding a knob can never make the fit worse, because the optimizer can always set the new knob to zero. So a bigger model would always "win" on fit alone, even if the extra knob only chases noise (overfitting). The fee makes each extra knob prove it is worth keeping.</p>
+          <div class="tbl">
+            <table>
+              <thead><tr><th>Model (fit on 1990–2014)</th><th>k</th><th>2 × surprise</th><th>AIC</th><th>BIC</th></tr></thead>
+              <tbody>
+                <tr><td>GARCH, normal (original)</td><td>4</td><td>16,791.2</td><td>16,799.2</td><td>16,826.1</td></tr>
+                <tr><td>GARCH, Student-t</td><td>5</td><td>16,567.0</td><td>16,577.0</td><td>16,610.7</td></tr>
+                <tr><td>GJR, normal</td><td>5</td><td>16,590.4</td><td>16,600.4</td><td>16,634.2</td></tr>
+                <tr><td><b>GJR, Student-t (revised)</b></td><td>6</td><td>16,399.0</td><td><b>16,411.0</b></td><td><b>16,451.5</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="viz">
+            <figcaption>How much each model lowers AIC compared with the original GARCH. A longer bar means a bigger improvement after paying the fee.</figcaption>
+            <div class="hbars" id="aicBars"></div>
+          </figure>
+          <p class="example"><b>Our numbers, step by step:</b> the revised model's fit improves by 16,791.2 − 16,399.0 = <b>392</b>. It pays 2 extra knobs: 4 more points under AIC and about 17.5 more under BIC. So AIC drops by <b>388</b> and BIC by <b>375</b>. Both judges choose the revised model, by a wide margin.</p>
+          <p><b>How big is big?</b> Only the <em>difference</em> between two models matters, not the size of the number itself. A common rule of thumb (Burnham &amp; Anderson) treats a gap above 10 as strong evidence for the lower model. Ours is 388.</p>
+          <p class="note">Akaike (1974), Schwarz (1978) and Burnham &amp; Anderson (2002) are not in our paper's reference list. Name them only if someone asks where AIC and BIC come from.</p>
+          <p><b>Limits to say out loud:</b> AIC and BIC compare models fitted to the <em>same</em> data, and they measure fit on the training years, not forecasting skill. That is why we also ran the test-period backtests and log scores, which pick the same winner.</p>
+          <p class="takeaway">Aha: AIC and BIC answer "did the extra knobs pay for themselves?" Ours paid back 392 points of fit for a fee of 4 (or 17.5 under BIC).</p>
           <div class="quiz" data-quiz="p16"></div>
         </article>
       </section>
@@ -1671,6 +1699,30 @@
           <h2>Our numbers, explained</h2>
           <p>Final results from <span class="mono">results/garch_results.md</span>, as reported in the paper. <span class="o">Blue</span> marks the original model, <span class="r">orange</span> the revised one.</p>
         </div>
+        <article class="plain-card" id="levels">
+          <div class="pc-head"><span class="step">%</span><h3>1% vs 5%: two smoke alarms with different sensitivity</h3></div>
+          <p><b>In one line:</b> a <b>5% VaR</b> is a loss line that should be crossed on about <b>1 day in 20</b> (roughly once a month). A <b>1% VaR</b> is a deeper line that should be crossed on only <b>1 day in 100</b> (two or three times a year). Same model, same σ; the only thing that changes is how far down we draw the line.</p>
+          <p class="picture"><b>Everyday picture:</b> two smoke alarms. The 5% alarm goes off for burnt toast: frequent, and it tests whether the model handles ordinary bad days. The 1% alarm only goes off for a real fire: rare, and it tests whether the model takes crashes seriously. Passing the toast test says little about the fire test.</p>
+          <div class="tbl">
+            <table>
+              <thead><tr><th></th><th>5% VaR</th><th>1% VaR</th></tr></thead>
+              <tbody>
+                <tr><td>Crossed on…</td><td>1 day in 20</td><td>1 day in 100</td></tr>
+                <tr><td>Expected breaches in 2,932 test days</td><td>about 147</td><td>about 29</td></tr>
+                <tr><td>How many typical moves (σ) down, bell curve</td><td>1.64</td><td>2.33</td></tr>
+                <tr><td>How many σ down, our Student-t (ν = 8)</td><td>1.61</td><td>2.51</td></tr>
+                <tr><td>Revised model's average line, test period</td><td>−1.57%</td><td>−2.47%</td></tr>
+                <tr><td>Breaches: original → revised</td><td>163 → 154</td><td>60 → 51</td></tr>
+                <tr><td>Verdict (Kupiec test)</td><td class="pass">both pass</td><td class="fail">all models fail</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><b>Why test both?</b> The 5% line sits in the body of the distribution, where a bell curve is roughly right, so most models pass. The 1% line sits in the tail, where real returns are much heavier than the models assume. The tail is where models struggle, and it is also where the big losses happen. That is why banks and regulators care most about the deeper line (the "99% VaR").</p>
+          <p><b>The surprise in the table:</b> the Student-t puts its 1% line <em>deeper</em> than the bell curve (2.51 vs 2.33) but its 5% line slightly <em>shallower</em> (1.61 vs 1.64). Fat tails take probability from the "moderately bad" zone and move it to the extremes. So the fix is aimed at the 1% level, which is exactly where it improved things.</p>
+          <p class="takeaway">Aha: 5% is the fire drill, 1% is the real fire. Our models pass the drill. In the real fire every model under-reacts, and the revised one under-reacts least (51 vs 60, with about 29 expected).</p>
+          <div class="quiz" data-quiz="levels"></div>
+        </article>
+
 
         <h3>Fitted parameters (training, 1990–2014)</h3>
         <div class="tbl">
@@ -1736,10 +1788,76 @@
         <div class="quiz" data-quiz="numbers"></div>
       </section>
 
-      <!-- 6 -->
-      <section id="questions">
+            <!-- crises -->
+      <section id="crises">
         <div class="sec-head">
           <span class="eyebrow">Section 7</span>
+          <h2>The crises in our data</h2>
+          <p>Which market crises the model learned from (training) and which ones it was tested on (testing), and how each model did. Calm days don't test a risk model; crises do.</p>
+        </div>
+        <article class="plain-card" id="crisis-split">
+          <div class="pc-head"><span class="step">A</span><h3>Training crises vs test crises: the textbook vs the exam</h3></div>
+          <p class="picture"><b>Everyday picture:</b> the training years (1990–2014) are the textbook: the model sets its knobs (ω, α, γ, β, ν) by studying them. The test years (2015–Aug 2026) are the exam: the knobs are frozen and the model faces crises it has never seen. Only the exam counts as evidence.</p>
+          <p>Training includes some of the worst episodes in modern markets (1997–98, the dot-com bust, 9/11, 2008, 2011), so the model learned from real crashes, not just calm years. The test period then threw something worse at it: the COVID crash had a bigger worst day (−12.0%) and higher peak volatility (94% a year) than anything in training.</p>
+          <figure class="viz">
+            <figcaption>Peak volatility in each crisis: the highest 21-day volatility, at an annual rate. Grey = training years, red = test years. A calm market runs at about 10–15%.</figcaption>
+            <div class="hbars" id="crisisBars"></div>
+          </figure>
+          <p class="takeaway">Aha: the model studied 2008 and was then examined on 2020, which was bigger and faster. That is a fair, hard test.</p>
+        </article>
+
+        <h3>Training crises (1990–2014): what the model learned from</h3>
+        <div class="tbl">
+          <table>
+            <thead><tr><th>Crisis</th><th>Window</th><th>Worst day</th><th>Peak vol</th><th>Days beyond ±3%</th><th>1% breaches: rolling / original / revised</th></tr></thead>
+            <tbody>
+              <tr><td>Asian crisis</td><td>Oct–Nov 1997</td><td>−6.56% (27 Oct 1997)</td><td>33%</td><td>2</td><td>1 / 1 / 1</td></tr>
+              <tr><td>Russia default, LTCM hedge-fund collapse</td><td>Aug–Oct 1998</td><td>−6.68% (31 Aug 1998)</td><td>42%</td><td>8</td><td>4 / 3 / 3</td></tr>
+              <tr><td>Dot-com bust</td><td>Mar 2000–Oct 2002</td><td>−6.71% (14 Apr 2000)</td><td>44%</td><td>35</td><td>11 / 8 / 5</td></tr>
+              <tr><td>9/11 (market shut for four days)</td><td>Sep–Oct 2001</td><td>−5.01% (17 Sep 2001, reopening)</td><td>32%</td><td>3</td><td>1 / 1 / 1</td></tr>
+              <tr><td>Global financial crisis</td><td>Jul 2008–Jun 2009</td><td>−8.96% (1 Dec 2008); best +11.36% (13 Oct 2008)</td><td>81%</td><td>59</td><td>17 / 7 / 4</td></tr>
+              <tr><td>Flash crash, euro debt scare</td><td>May–Jul 2010</td><td>−3.99% (20 May 2010)</td><td>34%</td><td>7</td><td>5 / 4 / 0</td></tr>
+              <tr><td>US credit downgrade, euro debt</td><td>Aug–Oct 2011</td><td>−6.96% (8 Aug 2011)</td><td>50%</td><td>13</td><td>8 / 3 / 2</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="read">How to read it: these are <b>in-sample</b>. The GARCH models were fitted on these very days, so doing well here is expected, not impressive. Don't present these numbers as evidence; present them as "what the model learned from". 2008 is the big one: it is where the model learned that crises come in clusters and that bad days are followed by more bad days.</p>
+
+        <h3>Test crises (2015–Aug 2026): the real exam</h3>
+        <div class="tbl">
+          <table>
+            <thead><tr><th>Crisis</th><th>Window</th><th>Worst day</th><th>Peak vol</th><th>Days beyond ±3%</th><th>1% breaches: rolling / original / revised</th></tr></thead>
+            <tbody>
+              <tr><td>China devaluation</td><td>Aug–Sep 2015</td><td>−3.91% (24 Aug 2015)</td><td>30%</td><td>2</td><td>5 / 3 / 3</td></tr>
+              <tr><td>"Volmageddon" (volatility-fund blow-up)</td><td>Feb–Mar 2018</td><td>−4.02% (5 Feb 2018)</td><td>26%</td><td>2</td><td>6 / 4 / 3</td></tr>
+              <tr><td>Q4 2018 sell-off (rate hikes, trade war)</td><td>Oct–Dec 2018</td><td>−3.45% (4 Dec 2018)</td><td>30%</td><td>4</td><td>6 / 3 / 3</td></tr>
+              <tr class="is-r"><td><b>COVID crash</b> (the paper's stress window)</td><td>Feb–Apr 2020</td><td>−12.00% (16 Mar 2020)</td><td>94%</td><td>24</td><td><b>12 / 6 / 2</b></td></tr>
+              <tr><td>2022 bear market (inflation, fast rate hikes)</td><td>Jan–Dec 2022</td><td>−4.28% (13 Sep 2022)</td><td>35%</td><td>14</td><td>17 / 3 / 3</td></tr>
+              <tr><td>US bank failures (SVB)</td><td>Mar 2023</td><td>−2.00% (9 Mar 2023)</td><td>19%</td><td>0</td><td>0 / 0 / 0</td></tr>
+              <tr><td>2025 tariff swings</td><td>Feb–Jun 2025</td><td>−5.90% (4 Apr 2025); best +9.67% (9 Apr 2025)</td><td>50%</td><td>5</td><td>4 / 4 / 3</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="read">How to read it: expect fewer than one breach per crisis window from a perfect 1% model (1% of 40–250 days). The revised model is never worse than the original and is clearly better in the biggest test, COVID (2 vs 6). The windows other than COVID are ones we picked afterwards to illustrate; the formal tests in the paper use all 2,932 test days, not hand-picked windows.</p>
+
+        <article class="plain-card" id="crisis-lessons">
+          <div class="pc-head"><span class="step">B</span><h3>Four crises, four lessons</h3></div>
+          <div class="recipe">
+            <div>COVID 2020</div><p><b>The asymmetry pays off.</b> A string of large down days pushed the revised model's risk up fast, because γ gives losses extra weight. Breaches: rolling 12, original 6, revised 2. This is the paper's headline crisis.</p>
+            <div>2022</div><p><b>The rolling-window trap.</b> No single huge day, just a year-long grind down. The 250-day rule still remembered calm 2021 and breached 17 times; both GARCH models breached only 3. When there are no shocks, asymmetry has nothing to react to, so the two GARCH models tie.</p>
+            <div>April 2025</div><p><b>The first shock is unforecastable.</b> Coming out of a calm stretch, the −5.1% and −5.9% days of 3–4 April breached every model. No model that learns from the past can see the first shock coming. What matters is how fast it reacts: by the second day the revised model had already moved its 1% line to −5.72% (the actual loss was −5.90%, a near miss), while the original's line was at −4.28% and the rolling rule's at −2.22%.</p>
+            <div>SVB 2023</div><p><b>Not every headline crisis is a market crisis.</b> Bank failures dominated the news, but the broad US market's worst day was only −2.0%, and nothing breached. VaR measures market moves, not headlines.</p>
+          </div>
+          <p class="takeaway">Aha: the revised model is not a crystal ball. It loses the first day of a crisis like everyone else, then wins by raising its guard faster on the days that follow.</p>
+          <div class="quiz" data-quiz="crises"></div>
+        </article>
+        <p class="note">Crisis windows, worst days, peak volatility and per-window breaches were computed from <span class="mono">data/french_daily.csv</span> with the paper's fitted models; the totals match <span class="mono">results/garch_results.md</span> (76 / 60 / 51 breaches at 1%). The per-crisis breakdown for windows other than COVID is not in the paper, so if you quote it, say it comes from the same code.</p>
+      </section>
+
+<!-- 6 -->
+      <section id="questions">
+        <div class="sec-head">
+          <span class="eyebrow">Section 8</span>
           <h2>Tough questions</h2>
           <p>Likely questions from the instructor or classmates, with answers you can give in your own words. Each is tagged with what it's really probing.</p>
         </div>
@@ -1943,7 +2061,7 @@
       <!-- 7 -->
       <section id="words">
         <div class="sec-head">
-          <span class="eyebrow">Section 8</span>
+          <span class="eyebrow">Section 9</span>
           <h2>Say this, not that</h2>
           <p>Small wording slips invite hard follow-up questions. These are the ones to watch.</p>
         </div>
@@ -1963,7 +2081,7 @@
       <!-- 8 -->
       <section id="formulas">
         <div class="sec-head">
-          <span class="eyebrow">Section 9</span>
+          <span class="eyebrow">Section 10</span>
           <h2>Formula sheet</h2>
           <p>Every equation in the study, in the order the pipeline uses them.</p>
         </div>
@@ -1989,7 +2107,7 @@
       <!-- 9 -->
       <section id="sources">
         <div class="sec-head">
-          <span class="eyebrow">Section 10</span>
+          <span class="eyebrow">Section 11</span>
           <h2>Who said what</h2>
           <p>If someone asks "where does that come from?", this is the source to name.</p>
         </div>
@@ -2013,7 +2131,7 @@
       <!-- 10 -->
       <section id="drill">
         <div class="sec-head">
-          <span class="eyebrow">Section 11</span>
+          <span class="eyebrow">Section 12</span>
           <h2>Flashcard drill</h2>
           <p>Say the plain meaning out loud before you reveal it. Cards are drawn from the glossary above, filtered by the same topic chips.</p>
         </div>
@@ -2033,7 +2151,7 @@
       <!-- 12 -->
       <section id="exam-sec">
         <div class="sec-head">
-          <span class="eyebrow">Section 12</span>
+          <span class="eyebrow">Section 13</span>
           <h2>Final exam</h2>
           <p>Fifteen questions drawn at random from every mini quiz on this page. Aim for 12 or more before presenting. Hit "New exam" for a fresh draw.</p>
         </div>
@@ -2277,7 +2395,27 @@
     p16: [
       { q: "AIC = 2 × surprise + 2 × knobs. Lower is…", o: ["better", "worse", "irrelevant", "illegal"], a: 0, w: "Less surprise and fewer knobs both lower it." },
       { q: "Why add a fee per knob?", o: ["So a fancy model must earn its extra parameters", "To make the number bigger", "Because knobs are expensive to compute", "No reason"], a: 0, w: "It guards against overfitting." },
-      { q: "Revised AIC 16,411 vs original 16,799. Verdict?", o: ["Revised fits better even after paying for 2 extra knobs", "Original is better", "A tie", "AIC can't compare them"], a: 0, w: "Lower by 388." }
+      { q: "Revised AIC 16,411 vs original 16,799. Verdict?", o: ["Revised fits better even after paying for 2 extra knobs", "Original is better", "A tie", "AIC can't compare them"], a: 0, w: "Lower by 388." },
+      { q: "What do AIC and BIC stand for?", o: ["Akaike / Bayesian Information Criterion", "Average / Best Interval Count", "Asymmetric / Binary Index of Change", "Adjusted / Bounded Information Coefficient"], a: 0, w: "Named after Hirotugu Akaike; BIC is also called the Schwarz criterion." },
+      { q: "Why can't we just compare log-likelihoods?", o: ["Adding a knob never makes the fit worse, so the bigger model always wins", "Log-likelihoods can't be compared", "They're always negative", "They ignore the data"], a: 0, w: "The optimizer can set a new knob to zero, so fit alone rewards complexity. The fee stops that." },
+      { q: "With 6,301 days, BIC charges each knob about…", o: ["2 points", "8.7 points (ln 6,301)", "6,301 points", "0 points"], a: 1, w: "ln n grows with the sample, so BIC is stricter than AIC's flat 2." },
+      { q: "Which comparison is NOT valid with AIC?", o: ["Two models fitted to different data sets", "GARCH vs GJR on the same days", "Normal vs Student-t shocks on the same days", "4 vs 6 parameters on the same days"], a: 0, w: "AIC only compares models fitted to the same data; on different data the scores mean nothing side by side." },
+      { q: "Good AIC on 1990–2014 proves the model forecasts well in 2015–2026?", o: ["No, AIC measures fit on the training data; the backtests check forecasting", "Yes, always", "Only for BIC", "Only if k is small"], a: 0, w: "That's why we also ran the test-period backtests and log scores. They agreed." }
+    ],
+    levels: [
+      { q: "A 5% VaR should be crossed about…", o: ["1 day in 20", "1 day in 100", "5 days a year", "never"], a: 0, w: "5% of days ≈ once a month. 1% ≈ two or three times a year." },
+      { q: "Which line sits deeper (bigger loss)?", o: ["The 1% line", "The 5% line", "They're the same", "Depends on the day of the week"], a: 0, w: "Rarer means more extreme: 2.33σ (bell) or 2.51σ (our t) vs about 1.6σ." },
+      { q: "Over 2,932 test days, how many 1% breaches would a perfect model have?", o: ["About 29", "About 147", "0", "2,932"], a: 0, w: "1% × 2,932 ≈ 29. At 5% it's about 147." },
+      { q: "Why do models pass at 5% but fail at 1%?", o: ["5% is in the body where a bell curve is roughly right; 1% is in the heavy tail", "The 5% test is easier to code", "1% has fewer days of data", "They don't; both fail"], a: 0, w: "Tails are where real returns differ most from the models, and where the big losses are." },
+      { q: "Compared with the bell curve, the Student-t's 5% line is…", o: ["slightly shallower (1.61 vs 1.64)", "much deeper", "identical", "undefined"], a: 0, w: "Fat tails move probability from the moderate zone out to the extremes, so the 1% line goes deeper and the 5% line moves up slightly." }
+    ],
+    crises: [
+      { q: "Why don't training-period crises (like 2008) count as evidence?", o: ["The model was fitted on those days, so doing well there is expected", "They're too old", "The data is wrong", "They were too small"], a: 0, w: "In-sample results flatter the model. The test crises (2015–2026) are the real exam." },
+      { q: "Which crisis had the biggest worst day and highest peak volatility in our data?", o: ["COVID 2020 (−12.0%, 94%)", "2008 (−9.0%, 81%)", "Dot-com 2000", "2022"], a: 0, w: "The test period held a bigger crash than anything the model trained on." },
+      { q: "In 2022 the rolling rule breached 17 times and both GARCH models 3. Why?", o: ["The 250-day window still remembered calm 2021", "GARCH saw the future", "2022 had a −12% day", "The rolling rule has a bug"], a: 0, w: "A slow grind with no big shock: the rolling rule's long memory of calm made it slow to adapt." },
+      { q: "In April 2025 every model breached on the first big down days. What does that show?", o: ["No model can forecast the first shock after a calm stretch", "The revised model is broken", "Tariffs can't be modeled", "VaR should be dropped"], a: 0, w: "These models learn from the past. The win is reacting faster after the first shock." },
+      { q: "COVID crash breaches (Feb–Apr 2020): rolling / original / revised?", o: ["12 / 6 / 2", "2 / 6 / 12", "6 / 6 / 6", "0 / 0 / 0"], a: 0, w: "The paper's stress window, and the clearest win for the asymmetry." },
+      { q: "SVB 2023 had zero breaches. Lesson?", o: ["A headline crisis isn't always a big market move; the worst day was −2.0%", "The models were switched off", "Bank stocks aren't in the market index", "VaR ignores March"], a: 0, w: "VaR measures moves in the broad market, not how loud the news is." }
     ],
     glossary: [
       { q: "Which term means 'calm and stormy periods come in bunches'?", o: ["Mean reversion", "Volatility clustering", "Leverage effect", "Kurtosis"], a: 1, w: "The core fact GARCH models." },
@@ -2515,6 +2653,16 @@
     ["+0.5% day, A said σ = 1%", 1.04, "good", "1.04"],
     ["+0.5% day, B said σ = 3%", 2.03, "loss", "2.03"]
   ], 14);
+  hbars("crisisBars", [
+    ["Asian crisis 1997", 32.7, "tr", "33%"], ["Russia / LTCM 1998", 41.7, "tr", "42%"], ["Dot-com bust 2000–02", 44.4, "tr", "44%"],
+    ["9/11 2001", 31.7, "tr", "32%"], ["Financial crisis 2008–09", 80.8, "tr", "81%"], ["Flash crash 2010", 34.1, "tr", "34%"],
+    ["US downgrade 2011", 49.8, "tr", "50%"], ["China devaluation 2015", 30.3, "te", "30%"], ["Volmageddon 2018", 25.6, "te", "26%"],
+    ["Q4 2018 sell-off", 30.3, "te", "30%"], ["COVID crash 2020", 94.3, "te", "94%"], ["2022 bear market", 34.7, "te", "35%"],
+    ["SVB 2023", 19.1, "te", "19%"], ["Tariff swings 2025", 49.5, "te", "50%"]
+  ], 100);
+  hbars("aicBars", [
+    ["GARCH + Student-t only", 222.2, "o", "−222"], ["GJR (asymmetry) only", 198.7, "o", "−199"], ["Both: GJR + Student-t", 388.2, "r", "−388"]
+  ], 420);
   hbars("breachBars", [
     ["Rolling 250-day", 76, "mut", "76"], ["EWMA λ = 0.94", 67, "mut", "67"],
     ["Original GARCH", 60, "o", "60"], ["Revised GJR-t", 51, "r", "51"]
