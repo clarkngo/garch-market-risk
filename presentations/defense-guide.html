@@ -478,7 +478,7 @@
         <div class="sec-head">
           <span class="eyebrow">Section 4</span>
           <h2>Symbols &amp; equations, dumbed down</h2>
-          <p>Every symbol, named and pronounced; the three ideas people forget most (kurtosis, persistence, and whether GJR-GARCH is new); then every equation in the paper, rebuilt from zero. Each equation card starts with an everyday picture, then decodes the symbols one by one, then plugs in our real numbers. If a symbol scares you, find it in the decoder: it is always just a number with a job.</p>
+          <p>Every symbol, named and pronounced; the ideas people forget most (kurtosis, Student-t shocks, persistence, and whether GJR-GARCH is new); then every equation in the paper, rebuilt from zero. Each equation card starts with an everyday picture, then decodes the symbols one by one, then plugs in our real numbers. If a symbol scares you, find it in the decoder: it is always just a number with a job.</p>
         </div>
 
         <div class="decoder-big">
@@ -531,6 +531,20 @@
             <div class="hbars" id="kurtBars"></div>
             <p class="example"><b>Our numbers:</b> 11.3 in training and 16.7 in testing, against 3 for a bell curve. In plain terms, days beyond 4 typical moves happened 0.60% of the time, about 100× the 0.006% a bell curve allows. That is why we switched to Student-t shocks.</p>
             <p class="takeaway">Kurtosis is the "how wild are the tails" number. Ours says: very.</p>
+          </article>
+
+          <article class="plain-card" id="student-t">
+            <div class="pc-head"><span class="step">?</span><h3>What are Student-t shocks, and why "Student"?</h3></div>
+            <p class="picture"><b>In one line:</b> the model splits each day's surprise into <em>jumpiness × a dice roll</em> (e = σ · z). The <b>shock</b> is the dice roll z. "Student-t shocks" means that dice roll follows a Student-t curve instead of a bell curve: same shape in the middle, fatter tails, so crash days are rare instead of impossible.</p>
+            <div class="recipe">
+              <div>Normal shocks</div><p>Original model. A move beyond 4 typical sizes: about 0.003% of days (once in ~125 years).</p>
+              <div>Student-t shocks</div><p>Revised model. The same move: about 0.09% of days, roughly 27× more likely. The real market did it 0.6% of the time.</p>
+              <div>ν ("new")</div><p>The tail knob (degrees of freedom). Small ν = fat tails; huge ν = back to the bell curve. Our data picked ν ≈ 8.</p>
+              <div>Effect on VaR</div><p>The 1% line moves from 2.33 to 2.51 typical moves down: about 8% wider for the same volatility.</p>
+            </div>
+            <p><b>Why "Student"?</b> It's a pen name. William Sealy Gosset, a chemist at the Guinness brewery in Dublin, tested barley and beer with only a handful of samples, where the bell curve was too confident. He worked out the fatter-tailed curve and published it in 1908 in <em>Biometrika</em> under the pseudonym "Student", because Guinness did not let employees publish under their own names. Ronald Fisher later named the statistic "t", hence "Student's t".</p>
+            <p class="example"><b>Same shape, different reason:</b> Gosset needed fat tails because small samples make surprises likelier; we need them because markets crash more often than a bell curve admits. Bollerslev (1987) first used it for GARCH shocks.</p>
+            <p class="takeaway">"Student-t shocks keep the random part bell-shaped in the middle with fatter tails, so crash days are rare, not impossible. It's named after 'Student', the pen name of a Guinness brewery chemist."</p>
           </article>
 
           <article class="plain-card" id="persistence">
@@ -2088,6 +2102,9 @@
       { q: "Is GJR-GARCH a new model we invented?", o: ["Yes, it's our contribution", "No: it's GARCH plus one published extra term (Glosten, Jagannathan & Runkle, 1993)", "No: it's unrelated to GARCH", "Yes, with SciPy"], a: 1, w: "Our contribution is building it from scratch and testing which fixes help." },
       { q: "How do you say ν, and what is it?", o: ["\"vee\", volatility", "\"new\", the Student-t tail knob (degrees of freedom)", "\"mew\", the average", "\"nu-bar\", the floor"], a: 1, w: "Low ν = fat tails; ours is about 8." },
       { q: "Which Greek letter is the bad-news term?", o: ["α (alpha)", "β (beta)", "γ (gamma)", "ω (omega)"], a: 2, w: "γ switches on only after a negative surprise." },
+      { q: "In 'Student-t shocks', what is the shock?", o: ["The daily return", "The random dice roll z in e = σ · z", "The volatility σ", "The VaR line"], a: 1, w: "Student-t is the shape of the dice, not of the volatility." },
+      { q: "Why is it called the Student t-distribution?", o: ["It was invented for teaching students", "'Student' was the pen name of William Gosset, a Guinness brewery chemist (1908)", "It's named after a university", "Students discovered it in a class project"], a: 1, w: "Guinness didn't let employees publish under their own names." },
+      { q: "Compared with the bell curve, a Student-t with ν ≈ 8 has…", o: ["A different average", "Nearly the same middle but fatter tails", "Thinner tails", "No tails"], a: 1, w: "So the 1% line sits at −2.51 instead of −2.33." },
       { q: "Set γ = 0 and let ν grow huge. The revised model becomes…", o: ["EWMA", "The original GARCH(1,1) exactly", "A rolling window", "Nothing sensible"], a: 1, w: "That's why it's a strict extension." }
     ],
     pitch: [
