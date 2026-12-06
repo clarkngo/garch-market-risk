@@ -331,6 +331,28 @@
   .family .arrow { font: 500 0.8rem var(--mono); color: var(--muted); padding-left: 18px; }
   .family .arrow::before { content: "↓  "; }
   @media (max-width: 640px) { .fam { min-width: 0; width: 100%; } }
+  .map { margin: 4px 0; font-size: 0.88rem; }
+  .map td, .map th { white-space: normal; text-align: left; vertical-align: top; }
+
+  /* collapsible cards and quizzes */
+  [data-fold] > .pc-head, [data-fold] > .quiz-head { cursor: pointer; user-select: none; }
+  [data-fold] > .pc-head::after, [data-fold] > .quiz-head::after { content: "+"; margin-left: auto; font: 500 1.1rem var(--mono); color: var(--muted); padding-left: 10px; }
+  .open > .pc-head::after, .open > .quiz-head::after { content: "−"; }
+  .plain-card[data-fold] > .pc-head:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+  .plain-card.closed > :not(.pc-head) { display: none; }
+  .plain-card.closed { padding-block: 14px; }
+  .quiz.closed > :not(.quiz-head) { display: none; }
+  .quiz-head .quiz-score:empty { display: none; }
+  .fold-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  #toTop { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 5;
+    font: 600 0.85rem var(--body); padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    box-shadow: 0 4px 14px rgba(0,0,0,.15); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #toTop.show { opacity: 1; pointer-events: auto; }
+  .decoder-big.closed > :not(.pc-head) { display: none; }
+  .term.closed .facets { display: none; }
+  [data-fold] > h4 { cursor: pointer; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  [data-fold] > h4::after { content: "+ details"; margin-left: auto; font: 500 0.75rem var(--mono); color: var(--muted); }
+  .term.open > h4::after { content: "− hide"; }
 </style>
 </head>
 <body>
@@ -481,8 +503,12 @@
           <p>Every symbol, named and pronounced; the ideas people forget most (kurtosis, Student-t shocks, persistence, and whether GJR-GARCH is new); then every equation in the paper, rebuilt from zero. Each equation card starts with an everyday picture, then decodes the symbols one by one, then plugs in our real numbers. If a symbol scares you, find it in the decoder: it is always just a number with a job.</p>
         </div>
 
-        <div class="decoder-big">
-          <span class="eyebrow">The whole cast of symbols: what they're called and how to say them</span>
+        <div class="fold-tools">
+          <button class="chip" type="button" id="expandCards">Expand all cards</button>
+          <button class="chip" type="button" id="collapseCards">Collapse all cards</button>
+        </div>
+        <div class="decoder-big" id="symbols">
+          <div class="pc-head"><span class="eyebrow">The whole cast of symbols (31): what they're called and how to say them</span></div>
           <div class="tbl symtab">
             <table>
               <thead><tr><th>Symbol</th><th>Say it</th><th>Name</th><th>What it means here</th></tr></thead>
@@ -879,6 +905,7 @@
           <p>Each entry has four parts: what it means in plain words, where it shows up in our paper, the math (if any), and a one-line answer if someone asks about it.</p>
         </div>
         <div class="gtools">
+          <div class="fold-tools"><button class="chip" type="button" id="expandTerms">Show all details</button><button class="chip" type="button" id="collapseTerms">Hide all details</button></div>
           <input class="search" id="q" type="search" placeholder="Search terms, e.g. persistence, Kupiec, kurtosis" aria-label="Search the glossary">
           <div class="cats" role="group" aria-label="Filter by topic">
             <button class="chip" type="button" data-cat="all" aria-pressed="true">All</button>
@@ -1873,6 +1900,37 @@
             <div class="ans">
               <p>How bad the loss is once the limit is crossed. A 1% VaR of −2.5% is consistent with a −3% or a −12% day. Expected Shortfall (the average loss beyond VaR) addresses this, and is a natural extension.</p>
             </div></details>
+
+          <details><summary><span>Could this be applied to human mood or emotions?</span><span class="lvl">beyond finance</span></summary>
+            <div class="ans">
+              <p>In principle, yes. GARCH isn't really about money: it fits any series where calm and stormy stretches come in bunches. Mood tracked by repeated check-ins (several times a day in a diary or app) is a plausible fit.</p>
+              <table class="map">
+                <thead><tr><th>In our paper</th><th>For mood</th></tr></thead>
+                <tbody>
+                  <tr><td>Daily return</td><td>Change in self-rated mood between check-ins</td></tr>
+                  <tr><td>Volatility σ</td><td>Emotional instability: how big the swings are right now</td></tr>
+                  <tr><td>Volatility clustering</td><td>Rough patches come in runs</td></tr>
+                  <tr><td>Persistence, half-life</td><td>How long an emotional storm lingers before settling back to normal</td></tr>
+                  <tr><td>Asymmetry γ</td><td>Negativity bias: a bad event unsettles more than a good one calms ("Bad is stronger than good", Baumeister et al., 2001)</td></tr>
+                  <tr><td>Heavy tails (Student-t)</td><td>Occasional extreme days, more often than a bell curve allows</td></tr>
+                  <tr><td>Value-at-Risk</td><td>"How bad could tomorrow plausibly get?" as an early-warning threshold</td></tr>
+                </tbody>
+              </table>
+              <p>It connects to real research on <b>affect dynamics</b>: van de Leemput et al. (2014) found that rising mood variability and sluggishness can come before a shift into depression, the same "risk rises before the crash" idea.</p>
+              <p><b>Why it wouldn't transfer cleanly:</b></p>
+              <ul>
+                <li><b>Too little data per person:</b> we had about 6,300 training days; a mood study gets a few hundred check-ins, thin for fitting 5–6 parameters.</li>
+                <li><b>Bounded scales:</b> mood is rated 1–7 or 1–10, so it can't fall forever the way a return can.</li>
+                <li><b>The level matters too:</b> mood drifts with sleep, weekdays and seasons, so you'd model the level as well as its volatility.</li>
+                <li><b>Irregular timing and gaps:</b> people skip check-ins; markets don't.</li>
+                <li><b>People differ:</b> you'd likely need a hierarchical model that shares information across people.</li>
+                <li><b>Ethics:</b> a "mood VaR" must not be presented as a diagnosis, and mood data is sensitive health information.</li>
+              </ul>
+              <p><b>Say:</b> "The ideas carry over well (clustering, persistence, negativity bias, fat tails, early warning), and asymmetry may be even more natural for emotions than for markets. It would need much denser data per person and a model of the mood level as well as its volatility."</p>
+              <p class="note">These two psychology papers are not in our paper's reference list. Mention them as background only, or add them to the references first if we use them in writing.</p>
+            </div></details>
+          <div class="quiz" data-quiz="beyond"></div>
+
         </div>
         <div class="quiz" data-quiz="questions"></div>
       </section>
@@ -2106,6 +2164,11 @@
       { q: "Why is it called the Student t-distribution?", o: ["It was invented for teaching students", "'Student' was the pen name of William Gosset, a Guinness brewery chemist (1908)", "It's named after a university", "Students discovered it in a class project"], a: 1, w: "Guinness didn't let employees publish under their own names." },
       { q: "Compared with the bell curve, a Student-t with ν ≈ 8 has…", o: ["A different average", "Nearly the same middle but fatter tails", "Thinner tails", "No tails"], a: 1, w: "So the 1% line sits at −2.51 instead of −2.33." },
       { q: "Set γ = 0 and let ν grow huge. The revised model becomes…", o: ["EWMA", "The original GARCH(1,1) exactly", "A rolling window", "Nothing sensible"], a: 1, w: "That's why it's a strict extension." }
+    ],
+    beyond: [
+      { q: "If GARCH were applied to mood, what would 'volatility' represent?", o: ["Average happiness", "Emotional instability: how big the mood swings are right now", "Number of check-ins", "Sleep hours"], a: 1, w: "The same 'how big are the moves' idea, for mood." },
+      { q: "Which psychology idea matches the GJR γ term?", o: ["Emotional intelligence", "Negativity bias: bad events unsettle more than good ones calm", "Short-term memory", "Placebo effect"], a: 1, w: "\"Bad is stronger than good\" (Baumeister et al., 2001)." },
+      { q: "Biggest practical obstacle to fitting GARCH on one person's mood?", o: ["Too much data", "Too few check-ins per person to fit 5–6 parameters reliably", "Mood is never negative", "NumPy can't handle it"], a: 1, w: "We used ~6,300 days; a mood study gets a few hundred points." }
     ],
     pitch: [
       { q: "In one sentence, what does our model forecast?", o: ["Whether the market goes up or down tomorrow", "How big tomorrow's market moves are likely to be", "Next year's average return", "Which stocks to buy"], a: 1, w: "GARCH forecasts the size of moves (volatility), not their direction." },
@@ -2474,6 +2537,67 @@
     el(svg, "text", { x: 330, y: 192, "class": "tk", "text-anchor": "middle" }, "days ago");
     el(svg, "text", { x: s.x(4), y: s.y(0.06) + 4, "class": "lbl" }, "yesterday counts 6%");
   })();
+})();
+</script>
+<button id="toTop" type="button" aria-label="Back to top">↑ Top</button>
+<script>
+(function () {
+  // ---------- Collapsible cards and quizzes (collapsed by default, state remembered) ----------
+  var KEY = "guide-open-v1", open = {};
+  try { open = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(open)); } catch (e) {} }
+  function setup(box, id) {
+    box.dataset.fold = id;
+    box._set = function (isOpen, remember) {
+      box.classList.toggle("closed", !isOpen); box.classList.toggle("open", isOpen);
+      if (remember) { if (isOpen) open[id] = 1; else delete open[id]; save(); }
+      if (isOpen && window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).catch(function () {});
+    };
+    box._set(!!open[id], false);
+  }
+  var HEAD = "[data-fold] > .pc-head, [data-fold] > .quiz-head, [data-fold] > h4";
+  document.addEventListener("click", function (ev) {
+    var head = ev.target.closest(HEAD); if (!head || ev.target.closest("button, a")) return;
+    var box = head.parentElement; box._set(box.classList.contains("closed"), true);
+  });
+  document.addEventListener("keydown", function (ev) {
+    var head = ev.target.closest && ev.target.closest(HEAD);
+    if (head && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); var box = head.parentElement; box._set(box.classList.contains("closed"), true); }
+  });
+  document.querySelectorAll(".plain-card").forEach(function (card, i) {
+    var head = card.querySelector(".pc-head"); if (!head) return;
+    head.setAttribute("tabindex", "0"); head.setAttribute("role", "button");
+    setup(card, "card:" + (card.id || i));
+  });
+  var sym = document.getElementById("symbols"); if (sym) setup(sym, "card:symbols");
+  document.querySelectorAll(".term").forEach(function (t, i) {
+    var h4 = t.querySelector("h4"); if (!h4) return;
+    h4.setAttribute("tabindex", "0"); h4.setAttribute("role", "button");
+    setup(t, "term:" + i);
+  });
+  function terms(isOpen) { document.querySelectorAll(".term").forEach(function (t) { if (t._set) t._set(isOpen, true); }); }
+  var et = document.getElementById("expandTerms"), ct = document.getElementById("collapseTerms");
+  if (et) et.addEventListener("click", function () { terms(true); });
+  if (ct) ct.addEventListener("click", function () { terms(false); });
+  document.querySelectorAll(".quiz[data-quiz]").forEach(function (q) {
+    setup(q, "quiz:" + q.dataset.quiz);
+  });
+  function all(isOpen) {
+    document.querySelectorAll("#plain .plain-card, #plain .quiz, #symbols").forEach(function (b) { if (b._set) b._set(isOpen, true); });
+  }
+  var ex = document.getElementById("expandCards"), co = document.getElementById("collapseCards");
+  if (ex) ex.addEventListener("click", function () { all(true); });
+  if (co) co.addEventListener("click", function () { all(false); });
+  // A link to something inside a collapsed card opens it.
+  function reveal() {
+    var t = location.hash && document.getElementById(location.hash.slice(1)); if (!t) return;
+    var box = t.closest(".closed"); if (box && box._set) { box._set(true, true); t.scrollIntoView(); }
+  }
+  window.addEventListener("hashchange", reveal); reveal();
+  // Back to top
+  var top = document.getElementById("toTop");
+  window.addEventListener("scroll", function () { top.classList.toggle("show", window.scrollY > 900); }, { passive: true });
+  top.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
 })();
 </script>
 </body>
