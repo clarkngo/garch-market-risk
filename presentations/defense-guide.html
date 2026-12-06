@@ -353,6 +353,11 @@
   [data-fold] > h4 { cursor: pointer; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
   [data-fold] > h4::after { content: "+ details"; margin-left: auto; font: 500 0.75rem var(--mono); color: var(--muted); }
   .term.open > h4::after { content: "− hide"; }
+  .fold-end { display: flex; margin: 14px 0 0 auto; align-items: center; gap: 6px; font: 600 0.8rem var(--body); color: var(--muted);
+    background: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .fold-end:hover { color: var(--ink); border-color: var(--muted); }
+  .fold-end b { font: 500 1rem var(--mono); line-height: 1; }
+  .quiz > .fold-end { display: inline-flex; margin: 10px 0 0 8px; float: right; }
 </style>
 </head>
 <body>
@@ -2355,6 +2360,7 @@
     var again = document.createElement("button"); again.type = "button"; again.className = "chip qz-reset"; again.textContent = isExam ? "New exam" : "Try again";
     again.addEventListener("click", function () { if (isExam) newExam(); else renderQuiz(box, items, title, false); });
     box.appendChild(again);
+    if (box._addEnd) box._addEnd();
   }
 
   document.querySelectorAll(".quiz[data-quiz]").forEach(function (box) {
@@ -2554,6 +2560,18 @@
       if (isOpen && window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).catch(function () {});
     };
     box._set(!!open[id], false);
+    // A "− Collapse" button at the end of the card, so you don't have to scroll back up.
+    box._addEnd = function () {
+      if (box.classList.contains("term") || box.querySelector(":scope > .fold-end")) return;
+      var b = document.createElement("button"); b.type = "button"; b.className = "fold-end";
+      b.innerHTML = "<b>−</b> Collapse"; b.setAttribute("aria-label", "Collapse this card");
+      b.addEventListener("click", function () {
+        box._set(false, true);
+        var r = box.getBoundingClientRect(); if (r.top < 0) window.scrollBy(0, r.top - 12);
+      });
+      box.appendChild(b);
+    };
+    box._addEnd();
   }
   var HEAD = "[data-fold] > .pc-head, [data-fold] > .quiz-head, [data-fold] > h4";
   document.addEventListener("click", function (ev) {
