@@ -292,6 +292,18 @@
   table.deck-table td.num, table.deck-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .flow .step.shock { border-color: var(--danger); color: var(--danger); }
   @media (max-width: 760px) { .two, .grid.cols-3, .grid.cols-2 { grid-template-columns: 1fr; } .navbtn { display: none; } }
+  .codebox { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-soft); min-width: 0; }
+  .codefile { font: 600 12px var(--mono); color: var(--fg-dim); padding: 7px 14px; border-bottom: 1px solid var(--border); }
+  pre.code { margin: 0; padding: 12px 14px; font: clamp(11px, 1.05vw, 14px)/1.6 var(--mono); color: var(--fg); overflow: hidden; }
+  pre.code .l { display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 3em; text-indent: -3em; border-radius: 4px; }
+  pre.code .l.hot { background: var(--accent-soft); }
+  pre.code .ln { display: inline-block; width: 3em; text-indent: 0; color: var(--fg-dim); opacity: 0.6; user-select: none; }
+  pre.code .kw { color: var(--accent); font-weight: 600; }
+  pre.code .cm { color: var(--fg-dim); font-style: italic; }
+  .code-two { grid-template-columns: 1.15fr 1fr; align-items: start; }
+  .flow.mini { margin-top: 0; gap: 6px; }
+  .flow.mini .step { padding: 6px 10px; font-size: clamp(11px, 1vw, 13px); font-family: var(--mono); }
+  @media (max-width: 760px) { .code-two { grid-template-columns: 1fr; } }
 </style>
 <script>window.MathJax = { svg: { fontCache: "global" } };</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
@@ -373,9 +385,46 @@
       <div class="eqn">\[ \omega = e^{z_0}, \qquad [\alpha,\ \tfrac{\gamma}{2},\ \beta] = \frac{e^{z_{1:3}}}{1 + \sum e^{z_{1:3}}}, \qquad \nu = 2 + e^{z_4} \]</div>
       <ul class="points">
         <li><b>Why likelihood</b> <span class="dim">— volatility is never observed, so least squares has nothing to fit</span></li>
-        <li><b>Nelder–Mead (1965)</b> <span class="dim">— derivative-free simplex search, ~30 lines of NumPy, with restarts</span></li>
+        <li><b>Nelder–Mead (1965)</b> <span class="dim">— derivative-free simplex search, 32 lines of NumPy, with restarts</span></li>
         <li><b>Reparameterization</b> <span class="dim">— every trial point is automatically valid; recovers known parameters on 8,000 simulated days</span></li>
       </ul>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Implementation · NumPy only</div>
+    <h2>The whole model is one line of Python</h2>
+    <div class="content two code-two">
+      <div class="codebox"><div class="codefile">model/garch.py</div><pre class="code"><span class="l"><span class="ln">68</span><span class="kw">def</span> variance_path(e, omega, alpha, gamma, beta, s2_0):</span><span class="l"><span class="ln">…</span></span><span class="l"><span class="ln">73</span>    T = e.shape[0]</span><span class="l"><span class="ln">74</span>    s2 = np.empty(T)</span><span class="l"><span class="ln">75</span>    s2[0] = s2_0</span><span class="l"><span class="ln">76</span>    neg = e &lt; 0</span><span class="l"><span class="ln">77</span>    <span class="kw">for</span> t <span class="kw">in</span> <span class="kw">range</span>(1, T):</span><span class="l hot"><span class="ln">78</span>        s2[t] = omega + (alpha + gamma * neg[t - 1]) * e[t - 1] ** 2 + beta * s2[t - 1]</span><span class="l"><span class="ln">79</span>    <span class="kw">return</span> s2</span></pre></div>
+      <div>
+        <ul class="points">
+          <li><b>Line 78 is the equation</b> <span class="dim">— floor ω + (α, plus γ after a down day) × yesterday's surprise² + β × yesterday's risk</span></li>
+          <li><b>One function, every model</b> <span class="dim">— γ = 0 gives the original GARCH; ω = 0, α = 1 − λ, β = λ gives the EWMA benchmark</span></li>
+          <li><b>A loop on purpose</b> <span class="dim">— each day needs yesterday's answer, so it can't be vectorized; the full run still takes about 4 seconds</span></li>
+          <li><b>No look-ahead</b> <span class="dim">— day t reads only <code class="k">e[t − 1]</code>; knobs are fitted on 1990–2014, then frozen</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Implementation · fitting and checking</div>
+    <h2>Our own optimizer, checked against known answers</h2>
+    <div class="content two code-two">
+      <div class="codebox"><div class="codefile">model/garch.py</div><pre class="code"><span class="l"><span class="ln">92</span><span class="kw">def</span> neg_loglik(z, e, s2_0, asym, student):</span><span class="l"><span class="ln">93</span>    omega, alpha, gamma, beta, nu = unpack(z, asym, student)</span><span class="l"><span class="ln">94</span>    s2 = variance_path(e, omega, alpha, gamma, beta, s2_0)</span><span class="l"><span class="ln">95</span>    <span class="kw">if</span> student:</span><span class="l hot"><span class="ln">96</span>        ll = (std_t_logpdf_const(nu) - 0.5 * np.log(s2)</span><span class="l hot"><span class="ln">97</span>              - (nu + 1) / 2 * np.log1p(e ** 2 / (s2 * (nu - 2))))</span><span class="l"><span class="ln">98</span>    <span class="kw">else</span>:</span><span class="l hot"><span class="ln">99</span>        ll = -0.5 * (np.log(2 * np.pi) + np.log(s2) + e ** 2 / s2)</span><span class="l"><span class="ln">100</span>    <span class="kw">return</span> -float(np.sum(ll))</span></pre></div>
+      <div>
+        <div class="flow mini">
+          <div class="step">neg_loglik</div><div class="arrow">→</div>
+          <div class="step">nelder_mead</div><div class="arrow">→</div>
+          <div class="step">VaR = μ + q·σ</div><div class="arrow">→</div>
+          <div class="step">kupiec · christoffersen</div>
+        </div>
+        <ul class="points">
+          <li><b>Surprise score</b> <span class="dim">— normal (line 99) or Student-t (96–97); the optimizer pushes it down</span></li>
+          <li><b>Nelder–Mead in 32 lines</b> <span class="dim">— reflect, expand, contract, shrink; never needs a derivative</span></li>
+          <li><b>Six automated tests</b> <span class="dim">— quantiles match published tables, constraints hold on 1,000 random draws, and we recover known parameters from 8,000 simulated days</span></li>
+        </ul>
+      </div>
     </div>
   </section>
 
