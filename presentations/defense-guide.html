@@ -358,6 +358,19 @@
   .fold-end:hover { color: var(--ink); border-color: var(--muted); }
   .fold-end b { font: 500 1rem var(--mono); line-height: 1; }
   .quiz > .fold-end { display: inline-flex; margin: 10px 0 0 8px; float: right; }
+  /* code section */
+  .codebox { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 0; }
+  .codefile { font: 600 0.75rem var(--mono); color: var(--muted); background: var(--tint); padding: 6px 12px; border-bottom: 1px solid var(--line); }
+  pre.code { margin: 0; padding: 12px 14px; overflow-x: auto; font: 0.8rem/1.55 var(--mono); background: var(--card); color: var(--ink); tab-size: 4; }
+  pre.code .l { display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 3.2em; text-indent: -3.2em; min-height: 1.55em; }
+  pre.code .ln { display: inline-block; width: 3.2em; text-indent: 0; color: var(--muted); opacity: 0.7; user-select: none; }
+  pre.code .kw { color: var(--rev); font-weight: 600; }
+  pre.code .cm { color: var(--muted); font-style: italic; }
+  .links { font-size: 0.85rem; color: var(--muted); margin: 0; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.85rem; }
+  .flow span { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--tint); font-family: var(--mono); font-size: 0.8rem; line-height: 1.35; }
+  .flow small { font-family: var(--body); color: var(--muted); }
+  .flow i { font-style: normal; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -395,6 +408,7 @@
         <li><a href="#glossary">Glossary</a></li>
         <li><a href="#numbers">Our numbers, explained</a></li>
         <li><a href="#crises">The crises in our data</a></li>
+        <li><a href="#code">The code, piece by piece</a></li>
         <li><a href="#questions">Tough questions</a></li>
         <li><a href="#words">Say this, not that</a></li>
         <li><a href="#formulas">Formula sheet</a></li>
@@ -612,7 +626,7 @@
         <div class="quiz" data-quiz="vocab"></div>
 
         <!-- 1 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-1">
           <div class="pc-head"><span class="step">1</span><h3>A day's return = the average day + a surprise</h3></div>
           <div class="eqline">r<sub>t</sub> = μ + e<sub>t</sub></div>
           <p class="picture"><b>Everyday picture:</b> you commute 30 minutes on an average day. Today it took 33. The "average" part is 30; the "surprise" is +3. A return works the same way.</p>
@@ -639,7 +653,7 @@
         </article>
 
         <!-- 2 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-2">
           <div class="pc-head"><span class="step">2</span><h3>Surprise = how jumpy the market is × a dice roll</h3></div>
           <div class="eqline">e<sub>t</sub> = σ<sub>t</sub> · z<sub>t</sub></div>
           <p class="picture"><b>Everyday picture:</b> the same gust of wind (the dice roll z) rocks a rowboat a little on a calm lake and a lot on a stormy sea. σ is the weather; z is the gust.</p>
@@ -663,7 +677,7 @@
         </article>
 
         <!-- 3 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-3">
           <div class="pc-head"><span class="step">3</span><h3>The thermostat: tomorrow's risk = floor + reaction + memory</h3></div>
           <div class="eqline">σ²<sub>t</sub> = <span class="c-floor">ω</span> + <span class="c-react">α · e²<sub>t−1</sub></span> + <span class="c-mem">β · σ²<sub>t−1</sub></span></div>
           <p class="picture"><b>Everyday picture:</b> a thermostat that sets tomorrow's heat from three things: a small pilot light that never goes out (<span class="c-floor">floor</span>), how cold today's draft was (<span class="c-react">reaction</span>), and today's temperature carried forward (<span class="c-mem">memory</span>).</p>
@@ -683,7 +697,7 @@
         </article>
 
         <!-- 4 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-4">
           <div class="pc-head"><span class="step">4</span><h3>Why square the surprise? And why that's a problem</h3></div>
           <div class="eqline">(−3)² = 9 &nbsp;&nbsp; and &nbsp;&nbsp; (+3)² = 9</div>
           <p class="picture"><b>Everyday picture:</b> squaring is like measuring the size of a wave and ignoring whether it rolled in or out. It keeps the size, throws away the direction.</p>
@@ -693,7 +707,7 @@
         </article>
 
         <!-- 5 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-5">
           <div class="pc-head"><span class="step">5</span><h3>GJR adds a light switch for bad news</h3></div>
           <div class="eqline">σ²<sub>t</sub> = ω + (α + <span class="c-gamma">γ · 𝟙[e<sub>t−1</sub> &lt; 0]</span>) · e²<sub>t−1</sub> + β · σ²<sub>t−1</sub></div>
           <p class="picture"><b>Everyday picture:</b> a smoke alarm. Steam from the shower (a good surprise) barely registers; smoke (a bad surprise) sets it off. 𝟙[e &lt; 0] is the switch: it equals 1 after a loss and 0 after a gain.</p>
@@ -726,7 +740,7 @@
         </article>
 
         <!-- 6 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-6">
           <div class="pc-head"><span class="step">6</span><h3>Variance vs volatility: just a square root</h3></div>
           <div class="eqline">volatility σ = √variance &nbsp;&nbsp;&nbsp; e.g. √2.27 = 1.51%</div>
           <p class="picture"><b>Everyday picture:</b> area vs side length. A room of 9 square meters has 3-meter sides. Variance is the "area" (in %², which nobody can picture); volatility is the "side" (in %, which you can).</p>
@@ -736,7 +750,7 @@
         </article>
 
         <!-- 7 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-7">
           <div class="pc-head"><span class="step">7</span><h3>Persistence and half-life: how slowly storms fade</h3></div>
           <div class="eqline">persistence = α + γ/2 + β ≈ 0.989 &nbsp;&nbsp;&nbsp; half-life = ln 0.5 ÷ ln(persistence) ≈ 64 days</div>
           <p class="picture"><b>Everyday picture:</b> a cup of coffee cooling. Each minute it keeps 98.9% of its extra heat. After one minute you can't tell; after an hour it's clearly cooler. The half-life is "how long until half the extra heat is gone."</p>
@@ -751,7 +765,7 @@
         </article>
 
         <!-- 8 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-8">
           <div class="pc-head"><span class="step">8</span><h3>The long-run level: where the thermostat settles</h3></div>
           <div class="eqline">long-run variance = ω ÷ (1 − persistence) &nbsp;&nbsp;&nbsp; = 0.0116 ÷ 0.0108 ≈ 1.07 → volatility ≈ 1.04%</div>
           <p class="picture"><b>Everyday picture:</b> a bathtub with the tap on (ω) and a drain that lets out 1 − persistence of the water each day. The level settles where inflow equals outflow.</p>
@@ -761,7 +775,7 @@
         </article>
 
         <!-- 9 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-9">
           <div class="pc-head"><span class="step">9</span><h3>Student-t: a bell curve that admits crashes happen</h3></div>
           <div class="eqline">z ~ t<sub>ν</sub> × √((ν − 2) ÷ ν) &nbsp;&nbsp;&nbsp; ν ≈ 8, scale ≈ 0.87</div>
           <p class="picture"><b>Everyday picture:</b> a weather forecaster who has lived through a hurricane. Most days look the same as the bell-curve forecaster's, but they keep a real chance of extreme days on the table.</p>
@@ -780,7 +794,7 @@
         </article>
 
         <!-- 10 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-10">
           <div class="pc-head"><span class="step">10</span><h3>Value-at-Risk: the 1-in-100 floor</h3></div>
           <div class="eqline">VaR = μ + q × σ &nbsp;&nbsp;&nbsp; q = −2.33 (bell) or −2.51 (our t)</div>
           <p class="picture"><b>Everyday picture:</b> a flood line on a riverbank: "the water should rise above this only 1 year in 100." VaR is the same line for losses: "we should lose more than this only 1 day in 100."</p>
@@ -799,7 +813,7 @@
         </article>
 
         <!-- 11 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-11">
           <div class="pc-head"><span class="step">11</span><h3>Likelihood: a "how surprised were you?" score</h3></div>
           <div class="eqline">day score = ½ [ ln 2π + ln σ² + e² ÷ σ² ] &nbsp;&nbsp;&nbsp; fit = make the total score as small as possible</div>
           <p class="picture"><b>Everyday picture:</b> grading a forecaster. If they said "calm tomorrow" and a −5% day came, they get a big penalty. If they said "stormy" and it was stormy, a small one. Saying "stormy" every day also costs you (the ln σ² part), so you can't just cry wolf.</p>
@@ -818,7 +832,7 @@
         </article>
 
         <!-- 12 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-12">
           <div class="pc-head"><span class="step">12</span><h3>Nelder–Mead: a triangle that walks downhill</h3></div>
           <p class="picture"><b>Everyday picture:</b> three hikers on a foggy hill, trying to find the valley without a map. Each round, the highest hiker jumps over the other two to the opposite side. If that's lower, great; if it's much lower, jump further; if it's worse, take a smaller step; if nothing works, everyone huddles closer. Repeat until they stop moving.</p>
           <figure class="viz">
@@ -843,7 +857,7 @@
         </article>
 
         <!-- 13 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-13">
           <div class="pc-head"><span class="step">13</span><h3>Knobs that can't break (reparameterization)</h3></div>
           <div class="eqline">ω = e<sup>z</sup> &nbsp;&nbsp;&nbsp; ν = 2 + e<sup>z</sup> &nbsp;&nbsp;&nbsp; [α, γ/2, β] = e<sup>z</sup> ÷ (1 + sum of e<sup>z</sup>)</div>
           <p class="picture"><b>Everyday picture:</b> a volume dial that physically can't go below zero or past the max. The hikers in step 12 can wander anywhere, but each position is translated into a legal setting.</p>
@@ -857,7 +871,7 @@
         </article>
 
         <!-- 14 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-14">
           <div class="pc-head"><span class="step">14</span><h3>Backtests: count the alarms, then check if they clump</h3></div>
           <p class="picture"><b>Everyday picture:</b> a smoke alarm rated to go off on 1 day in 100. Over 2,932 days it should ring about 29 times. <b>Kupiec</b> asks: did it ring about the right number of times? <b>Christoffersen</b> asks: were the rings spread out, or did they all come in one bad week?</p>
           <figure class="viz">
@@ -878,7 +892,7 @@
         </article>
 
         <!-- 15 -->
-        <article class="plain-card">
+        <article class="plain-card" id="eq-15">
           <div class="pc-head"><span class="step">15</span><h3>The benchmarks: rolling window and EWMA</h3></div>
           <div class="eqline">EWMA: σ²<sub>t</sub> = 0.06 · e²<sub>t−1</sub> + 0.94 · σ²<sub>t−1</sub></div>
           <p class="picture"><b>Everyday picture:</b> the <b>rolling window</b> is a class average where every one of the last 250 tests counts equally, so last week's disaster is diluted by 249 other days. <b>EWMA</b> is a teacher who weights recent tests more and lets old ones fade 6% per day.</p>
@@ -1854,10 +1868,151 @@
         <p class="note">Crisis windows, worst days, peak volatility and per-window breaches were computed from <span class="mono">data/french_daily.csv</span> with the paper's fitted models; the totals match <span class="mono">results/garch_results.md</span> (76 / 60 / 51 breaches at 1%). The per-crisis breakdown for windows other than COVID is not in the paper, so if you quote it, say it comes from the same code.</p>
       </section>
 
+      <!-- code -->
+      <section id="code">
+        <div class="sec-head">
+          <span class="eyebrow">Section 8</span>
+          <h2>The code, piece by piece</h2>
+          <p>The few lines that matter, copied from the repository, each linked to its equation card. Use this when someone says "show me where that happens in your code".</p>
+        </div>
+        <article class="plain-card" id="code-map">
+          <div class="pc-head"><span class="step">0</span><h3>The whole program on one line, and how to run it</h3></div>
+          <p class="picture"><b>In plain words:</b> about 240 lines of model code in two files: <span class="mono">model/garch.py</span> (the models, likelihoods, quantiles and backtests) and <span class="mono">model/optim.py</span> (the optimizer). <span class="mono">model/run_garch.py</span> strings them together. The only imports are <span class="mono">math</span> and <span class="mono">numpy</span>.</p>
+          <div class="flow">
+            <span>daily returns<br><small>data/french_daily.csv</small></span><i>→</i>
+            <span>fit()<br><small>1990–2014 only</small></span><i>→</i>
+            <span>forecast_sigma()<br><small>σ for every day</small></span><i>→</i>
+            <span>quantile()<br><small>q at 1% / 5%</small></span><i>→</i>
+            <span>VaR = μ + q·σ<br><small>the loss line</small></span><i>→</i>
+            <span>kupiec() · christoffersen()<br><small>2015–2026 only</small></span><i>→</i>
+            <span>results/<br><small>garch_results.json, .md</small></span>
+          </div>
+          <div class="tbl">
+            <table>
+              <thead><tr><th>Command</th><th>What it does</th><th>Time</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">python3 model/test_garch.py</td><td>Runs the six correctness checks for the GARCH code (<span class="mono">make test</span> runs these and the project's other test files)</td><td>about 2 s</td></tr>
+                <tr><td class="mono">python3 model/run_garch.py</td><td>Fits all four models, builds both benchmarks, runs every backtest, writes the results files</td><td>about 4 s</td></tr>
+                <tr><td class="mono">make garch</td><td>The same, plus the paper's figures</td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="tbl">
+            <table>
+              <thead><tr><th>In the code</th><th>In the math</th><th>Meaning</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">r</td><td>r<sub>t</sub></td><td>daily returns, in percent</td></tr>
+                <tr><td class="mono">mu</td><td>μ</td><td>the average day (training mean)</td></tr>
+                <tr><td class="mono">e</td><td>e<sub>t</sub></td><td>the surprise: r − μ</td></tr>
+                <tr><td class="mono">s2</td><td>σ²<sub>t</sub></td><td>the variance forecast for each day</td></tr>
+                <tr><td class="mono">neg</td><td>𝟙[e &lt; 0]</td><td>the bad-news light switch (True on down days)</td></tr>
+                <tr><td class="mono">omega, alpha, gamma, beta, nu</td><td>ω, α, γ, β, ν</td><td>the knobs</td></tr>
+                <tr><td class="mono">z</td><td>(none)</td><td>the optimizer's free-range numbers, turned into valid knobs by <span class="mono">unpack</span></td></tr>
+                <tr><td class="mono">q</td><td>q<sub>p</sub></td><td>how many typical moves down the p-level line sits</td></tr>
+                <tr><td class="mono">hits</td><td>breaches</td><td>True on each test day the loss went past the VaR line</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">Every snippet below is copied word for word from the repository, with its real line numbers. "…" marks lines we skipped.</p>
+        </article>
+
+        <article class="plain-card" id="code-variance">
+          <div class="pc-head"><span class="step">C1</span><h3>variance_path: the whole model is one line</h3></div>
+          <p class="links">Math: <a href="#eq-3">card 3 (the thermostat)</a> and <a href="#eq-5">card 5 (the light switch)</a>.</p>
+          <p class="picture"><b>In plain words:</b> start day 0 at the sample variance, then walk forward one day at a time. Each day's risk is built from yesterday's surprise and yesterday's risk.</p>
+          <div class="codebox"><div class="codefile">model/garch.py</div><pre class="code"><span class="l"><span class="ln">68</span><span class="kw">def</span> variance_path(e, omega, alpha, gamma, beta, s2_0):</span><span class="l"><span class="ln">69</span>    <span class="cm">&quot;&quot;&quot;One-step-ahead conditional variances sigma_t^2 given e_1..e_{t-1}.</span></span><span class="l"><span class="ln">70</span></span><span class="l"><span class="ln">71</span>    e : (T,) demeaned returns; returns (T,) with s2[0] = s2_0.</span><span class="l"><span class="ln">72</span>    <span class="cm">&quot;&quot;&quot;</span></span><span class="l"><span class="ln">73</span>    T = e.shape[0]</span><span class="l"><span class="ln">74</span>    s2 = np.empty(T)</span><span class="l"><span class="ln">75</span>    s2[0] = s2_0</span><span class="l"><span class="ln">76</span>    neg = e &lt; 0</span><span class="l"><span class="ln">77</span>    <span class="kw">for</span> t <span class="kw">in</span> <span class="kw">range</span>(1, T):</span><span class="l"><span class="ln">78</span>        s2[t] = omega + (alpha + gamma * neg[t - 1]) * e[t - 1] ** 2 + beta * s2[t - 1]</span><span class="l"><span class="ln">79</span>    <span class="kw">return</span> s2</span></pre></div>
+          <div class="recipe"><div>74–75</div><p>Make an empty list of T variances and fill day 0 with the starting value <span class="mono">s2_0</span> (the training variance).</p><div>76</div><p><span class="mono">neg</span> marks every down day once, up front. This is the light switch 𝟙[e &lt; 0].</p><div>77–78</div><p>The thermostat itself: floor ω + (α, plus γ if yesterday was a down day) × yesterday's surprise² + β × yesterday's risk.</p><div>why a loop?</div><p>Each day needs yesterday's answer, so this can't be done for all days at once (it can't be vectorized). It still runs in a fraction of a second.</p></div>
+          <p><b>One function, six models:</b> with γ = 0 it is plain GARCH. With ω = 0, α = 1 − λ, β = λ it is the EWMA benchmark (<span class="mono">ewma_sigma</span> calls this same function). The four fitted variants and EWMA share this one line.</p>
+          <p class="takeaway">Aha: line 78 is the model. Everything else in the code exists to choose its knobs and to check its forecasts.</p>
+          <div class="quiz" data-quiz="codeVar"></div>
+        </article>
+
+        <article class="plain-card" id="code-unpack">
+          <div class="pc-head"><span class="step">C2</span><h3>unpack: knobs that can't break</h3></div>
+          <p class="links">Math: <a href="#eq-13">card 13 (reparameterization)</a>.</p>
+          <p class="picture"><b>In plain words:</b> the optimizer searches over any real numbers it likes. <span class="mono">unpack</span> turns them into knobs that always obey the rules, so a bad guess can never produce negative risk or an explosive model.</p>
+          <div class="codebox"><div class="codefile">model/garch.py</div><pre class="code"><span class="l"><span class="ln">82</span><span class="kw">def</span> unpack(z, asym, student):</span><span class="l"><span class="ln">83</span>    <span class="cm">&quot;&quot;&quot;Map unconstrained z to (omega, alpha, gamma, beta, nu) satisfying the constraints.&quot;&quot;&quot;</span></span><span class="l"><span class="ln">84</span>    omega = math.exp(z[0])</span><span class="l"><span class="ln">85</span>    e = np.exp(z[1:4] <span class="kw">if</span> asym <span class="kw">else</span> np.array([z[1], -np.inf, z[2]]))      <span class="cm"># [a, g/2, b] weights</span></span><span class="l"><span class="ln">86</span>    den = 1.0 + e.sum()</span><span class="l"><span class="ln">87</span>    alpha, gamma, beta = e[0] / den, 2 * e[1] / den, e[2] / den           <span class="cm"># alpha+gamma/2+beta&lt;1</span></span><span class="l"><span class="ln">88</span>    nu = 2.0 + math.exp(z[-1]) <span class="kw">if</span> student <span class="kw">else</span> np.inf</span><span class="l"><span class="ln">89</span>    <span class="kw">return</span> omega, alpha, gamma, beta, nu</span></pre></div>
+          <div class="recipe"><div>84</div><p>ω = e<sup>z</sup>: an exponential is always positive, so ω &gt; 0 automatically.</p><div>85–87</div><p>Turn three free numbers into weights, then divide each by (1 + their total). Like slicing a pie while always leaving one slice over: α + γ/2 + β always ends up below 1 (stationary).</p><div>85, original</div><p>For the symmetric models the γ slot is fed −∞, and e<sup>−∞</sup> = 0, so γ is exactly 0.</p><div>88</div><p>ν = 2 + e<sup>z</sup> &gt; 2, which the Student-t needs for its variance to exist.</p></div>
+          <p><b>Tested:</b> check 2 in the test file feeds 1,000 random inputs through <span class="mono">unpack</span> and confirms every rule holds every time.</p>
+          <p class="takeaway">Aha: instead of telling the optimizer the rules, we made breaking them impossible.</p>
+          <div class="quiz" data-quiz="codeUnpack"></div>
+        </article>
+
+        <article class="plain-card" id="code-loglik">
+          <div class="pc-head"><span class="step">C3</span><h3>neg_loglik: the surprise score the optimizer pushes down</h3></div>
+          <p class="links">Math: <a href="#eq-11">card 11 (likelihood)</a> and <a href="#eq-9">card 9 (Student-t)</a>.</p>
+          <p class="picture"><b>In plain words:</b> for a given set of knobs, build the risk path, then score how believable each real day was under that risk. Add up the scores and flip the sign, so a smaller number means a better fit.</p>
+          <div class="codebox"><div class="codefile">model/garch.py</div><pre class="code"><span class="l"><span class="ln">92</span><span class="kw">def</span> neg_loglik(z, e, s2_0, asym, student):</span><span class="l"><span class="ln">93</span>    omega, alpha, gamma, beta, nu = unpack(z, asym, student)</span><span class="l"><span class="ln">94</span>    s2 = variance_path(e, omega, alpha, gamma, beta, s2_0)</span><span class="l"><span class="ln">95</span>    <span class="kw">if</span> student:</span><span class="l"><span class="ln">96</span>        ll = (std_t_logpdf_const(nu) - 0.5 * np.log(s2)</span><span class="l"><span class="ln">97</span>              - (nu + 1) / 2 * np.log1p(e ** 2 / (s2 * (nu - 2))))</span><span class="l"><span class="ln">98</span>    <span class="kw">else</span>:</span><span class="l"><span class="ln">99</span>        ll = -0.5 * (np.log(2 * np.pi) + np.log(s2) + e ** 2 / s2)</span><span class="l"><span class="ln">100</span>    <span class="kw">return</span> -float(np.sum(ll))</span></pre></div>
+          <div class="recipe"><div>93–94</div><p>Turn the optimizer's numbers into knobs, then run the thermostat over all training days.</p><div>99, normal</div><p>The log of the bell-curve density for each day. <span class="mono">e**2 / s2</span> is the surprise measured in typical moves, squared, so a big surprise on a calm day costs a lot.</p><div>96–97, Student-t</div><p>The same idea with the t density. <span class="mono">log1p</span> grows slowly, so one crash day costs far less than under the bell curve. That is the heavy tail, in code.</p><div>100</div><p>Sum over days and negate. Higher believability = lower score, and Nelder–Mead minimizes.</p></div>
+          <p><b>Why the log?</b> The likelihood is the product of 6,301 small probabilities, which would underflow to 0 on a computer. Logs turn the product into a sum of manageable numbers.</p>
+          <p class="takeaway">Aha: fitting a model is just asking, "which knobs make the real history least surprising?"</p>
+          <div class="quiz" data-quiz="codeLL"></div>
+        </article>
+
+        <article class="plain-card" id="code-nm">
+          <div class="pc-head"><span class="step">C4</span><h3>nelder_mead: the optimizer, 32 lines, no SciPy</h3></div>
+          <p class="links">Math: <a href="#eq-12">card 12 (Nelder–Mead)</a>.</p>
+          <p class="picture"><b>In plain words:</b> keep a small group of candidate knob settings (a simplex). Over and over, throw away the worst one by flipping it through the middle of the others, stretching, shrinking or pulling back as needed, until all the candidates score the same.</p>
+          <div class="codebox"><div class="codefile">model/optim.py</div><pre class="code"><span class="l"><span class="ln">5</span><span class="kw">def</span> nelder_mead(fun, x0, step=1.0, tol=1e-6, max_iter=2000):</span><span class="l"><span class="ln">6</span>    <span class="cm">&quot;&quot;&quot;Derivative-free minimizer (Nelder &amp; Mead, 1965), written from scratch.</span></span><span class="l"><span class="ln">7</span></span><span class="l"><span class="ln">8</span>    x0 : (d,) start; returns (x_best, f_best, n_iter)</span><span class="l"><span class="ln">9</span>    <span class="cm">&quot;&quot;&quot;</span></span><span class="l"><span class="ln">10</span>    d = x0.shape[0]</span><span class="l"><span class="ln">11</span>    simplex = np.vstack([x0] + [x0 + step * np.eye(d)[i] <span class="kw">for</span> i <span class="kw">in</span> <span class="kw">range</span>(d)])   <span class="cm"># (d+1, d)</span></span><span class="l"><span class="ln">12</span>    fvals = np.array([fun(x) <span class="kw">for</span> x <span class="kw">in</span> simplex])</span><span class="l"><span class="ln">13</span>    <span class="kw">for</span> it <span class="kw">in</span> <span class="kw">range</span>(1, max_iter + 1):</span><span class="l"><span class="ln">14</span>        order = np.argsort(fvals)</span><span class="l"><span class="ln">15</span>        simplex, fvals = simplex[order], fvals[order]</span><span class="l"><span class="ln">16</span>        <span class="kw">if</span> np.abs(fvals[-1] - fvals[0]) &lt;= tol * (1 + np.abs(fvals[0])):</span><span class="l"><span class="ln">17</span>            <span class="kw">break</span></span><span class="l"><span class="ln">18</span>        centroid = simplex[:-1].mean(axis=0)</span><span class="l"><span class="ln">19</span>        xr = centroid + (centroid - simplex[-1])                   <span class="cm"># reflect</span></span><span class="l"><span class="ln">20</span>        fr = fun(xr)</span><span class="l"><span class="ln">21</span>        <span class="kw">if</span> fr &lt; fvals[0]:</span><span class="l"><span class="ln">22</span>            xe = centroid + 2 * (centroid - simplex[-1])           <span class="cm"># expand</span></span><span class="l"><span class="ln">23</span>            fe = fun(xe)</span><span class="l"><span class="ln">24</span>            simplex[-1], fvals[-1] = (xe, fe) <span class="kw">if</span> fe &lt; fr <span class="kw">else</span> (xr, fr)</span><span class="l"><span class="ln">25</span>        <span class="kw">elif</span> fr &lt; fvals[-2]:</span><span class="l"><span class="ln">26</span>            simplex[-1], fvals[-1] = xr, fr</span><span class="l"><span class="ln">27</span>        <span class="kw">else</span>:</span><span class="l"><span class="ln">28</span>            xc = centroid + 0.5 * (simplex[-1] - centroid)         <span class="cm"># contract</span></span><span class="l"><span class="ln">29</span>            fc = fun(xc)</span><span class="l"><span class="ln">30</span>            <span class="kw">if</span> fc &lt; fvals[-1]:</span><span class="l"><span class="ln">31</span>                simplex[-1], fvals[-1] = xc, fc</span><span class="l"><span class="ln">32</span>            <span class="kw">else</span>:                                                  <span class="cm"># shrink toward best</span></span><span class="l"><span class="ln">33</span>                simplex[1:] = simplex[0] + 0.5 * (simplex[1:] - simplex[0])</span><span class="l"><span class="ln">34</span>                fvals[1:] = np.array([fun(x) <span class="kw">for</span> x <span class="kw">in</span> simplex[1:]])</span><span class="l"><span class="ln">35</span>    best = np.argmin(fvals)</span><span class="l"><span class="ln">36</span>    <span class="kw">return</span> simplex[best], fvals[best], it</span></pre></div>
+          <div class="recipe"><div>11–12</div><p>Build the starting simplex: the start point plus one step along each knob, so d + 1 points. For the revised model's 6 searched numbers that is 7 points.</p><div>14–17</div><p>Sort best to worst. Stop when the best and worst scores agree to within <span class="mono">tol</span>.</p><div>18–20</div><p><b>Reflect:</b> flip the worst point through the centroid (the average) of the others.</p><div>21–24</div><p><b>Expand:</b> if that's a new best, try going twice as far and keep whichever is better.</p><div>25–26</div><p>Accept the reflection if it's at least better than the second-worst.</p><div>27–31</div><p><b>Contract:</b> otherwise try a point halfway back toward the centroid.</p><div>32–34</div><p><b>Shrink:</b> if even that fails, pull every point halfway toward the best one.</p></div>
+          <p><b>What it never does:</b> compute a slope. It only calls <span class="mono">fun(x)</span>, so it works on our likelihood without our having to derive gradients through 6,301 recursive steps.</p>
+          <p class="takeaway">Aha: the optimizer has no idea what GARCH is. It only sees "knobs in, score out", which is why the same 32 lines serve all four models.</p>
+          <div class="quiz" data-quiz="codeNM"></div>
+        </article>
+
+        <article class="plain-card" id="code-fit">
+          <div class="pc-head"><span class="step">C5</span><h3>fit: restarts, then the summary numbers</h3></div>
+          <p class="links">Math: <a href="#eq-7">card 7 (persistence and half-life)</a>, <a href="#eq-8">card 8 (long-run level)</a> and <a href="#eq-16">card 16 (AIC and BIC)</a>.</p>
+          <p class="picture"><b>In plain words:</b> run Nelder–Mead, then restart it from its own answer with a smaller simplex until the score stops improving. Then report the knobs and the numbers we quote in the paper.</p>
+          <div class="codebox"><div class="codefile">model/garch.py</div><pre class="code"><span class="l"><span class="ln">114</span>    best_f, step = np.inf, 0.5</span><span class="l"><span class="ln">115</span>    <span class="kw">for</span> _ <span class="kw">in</span> <span class="kw">range</span>(restarts):          <span class="cm"># restart from the best point with a smaller simplex</span></span><span class="l"><span class="ln">116</span>        z, f, _ = nelder_mead(<span class="kw">lambda</span> q: neg_loglik(q, e, s2_0, asym, student), z, step=step,</span><span class="l"><span class="ln">117</span>                              tol=1e-10, max_iter=5000)</span><span class="l"><span class="ln">118</span>        <span class="kw">if</span> best_f - f &lt; 1e-6:</span><span class="l"><span class="ln">119</span>            <span class="kw">break</span></span><span class="l"><span class="ln">120</span>        best_f, step = f, step / 2</span><span class="l"><span class="ln">121</span>    omega, alpha, gamma, beta, nu = unpack(z, asym, student)</span><span class="l"><span class="ln">122</span>    k = 2 + (2 <span class="kw">if</span> asym <span class="kw">else</span> 1) + (1 <span class="kw">if</span> student <span class="kw">else</span> 0) + 1      <span class="cm"># mu, omega, alpha, [gamma], beta, [nu]</span></span><span class="l"><span class="ln">123</span>    n = r.shape[0]</span><span class="l"><span class="ln">124</span>    persistence = alpha + gamma / 2 + beta</span><span class="l"><span class="ln">125</span>    <span class="kw">return</span> {&quot;model&quot;: model, &quot;mu&quot;: mu, &quot;omega&quot;: omega, &quot;alpha&quot;: alpha, &quot;gamma&quot;: gamma,</span><span class="l"><span class="ln">126</span>            &quot;beta&quot;: beta, &quot;nu&quot;: nu, &quot;s2_0&quot;: s2_0, &quot;persistence&quot;: persistence,</span><span class="l"><span class="ln">127</span>            &quot;half_life_days&quot;: math.log(0.5) / math.log(persistence),</span><span class="l"><span class="ln">128</span>            &quot;long_run_vol&quot;: math.sqrt(omega / (1 - persistence)),</span><span class="l"><span class="ln">129</span>            &quot;neg_loglik&quot;: best_f, &quot;aic&quot;: 2 * best_f + 2 * k, &quot;bic&quot;: 2 * best_f + k * math.log(n)}</span></pre></div>
+          <div class="recipe"><div>115–120</div><p>Up to three runs. Each restart begins at the best point so far with half the step size, and stops early if the gain is under 10⁻⁶. This guards against the simplex collapsing too early.</p><div>122</div><p>k counts the fitted numbers: μ, ω, α, [γ], β, [ν]. 4 for the original, 6 for the revised.</p><div>124, 127</div><p>Persistence α + γ/2 + β, and half-life = ln 0.5 ÷ ln(persistence). For the revised model: 0.9892 → 64 days.</p><div>128</div><p>Long-run volatility √(ω / (1 − persistence)): where the thermostat settles.</p><div>129</div><p>AIC and BIC from the final score <span class="mono">best_f</span> (that is −ℓ) and k.</p></div>
+          
+          <p class="takeaway">Aha: every number in our parameter table is printed straight from this dictionary.</p>
+          <div class="quiz" data-quiz="codeFit"></div>
+        </article>
+
+        <article class="plain-card" id="code-var">
+          <div class="pc-head"><span class="step">C6</span><h3>From knobs to a VaR line, with no look-ahead</h3></div>
+          <p class="links">Math: <a href="#eq-10">card 10 (Value-at-Risk)</a> and <a href="#eq-9">card 9 (Student-t)</a>.</p>
+          <p class="picture"><b>In plain words:</b> freeze the knobs fitted on 1990–2014, run the thermostat over every day, look up how many typical moves down the 1% (or 5%) line sits, and draw the line at μ + q·σ. A breach is a day whose return fell below it.</p>
+          <div class="codebox"><div class="codefile">model/garch.py</div><pre class="code"><span class="l"><span class="ln">132</span><span class="kw">def</span> forecast_sigma(params, r):</span><span class="l"><span class="ln">133</span>    <span class="cm">&quot;&quot;&quot;One-step-ahead sigma_t over all of r, using parameters fitted on an earlier window.&quot;&quot;&quot;</span></span><span class="l"><span class="ln">134</span>    e = r - params[&quot;mu&quot;]</span><span class="l"><span class="ln">135</span>    <span class="kw">return</span> np.sqrt(variance_path(e, params[&quot;omega&quot;], params[&quot;alpha&quot;], params[&quot;gamma&quot;],</span><span class="l"><span class="ln">136</span>                                 params[&quot;beta&quot;], params[&quot;s2_0&quot;]))</span><span class="l"><span class="ln">137</span></span><span class="l"><span class="ln">138</span></span><span class="l"><span class="ln">139</span><span class="kw">def</span> quantile(params, p):</span><span class="l"><span class="ln">140</span>    <span class="cm">&quot;&quot;&quot;Lower-tail quantile of the standardized innovation z_t.&quot;&quot;&quot;</span></span><span class="l"><span class="ln">141</span>    <span class="kw">return</span> norm_ppf(p) <span class="kw">if</span> math.isinf(params[&quot;nu&quot;]) <span class="kw">else</span> std_t_ppf(p, params[&quot;nu&quot;])</span></pre></div>
+          <div class="recipe"><div>132–136</div><p><span class="mono">forecast_sigma</span> reuses the training knobs and <span class="mono">variance_path</span> on the full series. Day t's σ uses only days before t (line 78 reads <span class="mono">e[t − 1]</span>), so there is no peeking at the day being forecast.</p><div>139–141</div><p><span class="mono">quantile</span>: the normal's q by bisection on the error function (−2.326 at 1%). The Student-t's q by numerical integration of its density (−2.509 at 1% for ν = 8). Both are hand-written, with no SciPy.</p></div>
+          <div class="codebox"><div class="codefile">model/run_garch.py</div><pre class="code"><span class="l"><span class="ln">38</span><span class="kw">def</span> backtest(r, mu, sigma, q, test, stress_mask, p):</span><span class="l"><span class="ln">39</span>    var = mu + q * sigma                                     <span class="cm"># (T,) VaR as a return threshold</span></span><span class="l"><span class="ln">40</span>    hits = (r &lt; var)[test]</span></pre></div><p><b>run_garch.py, lines 39–40:</b> the VaR line is <span class="mono">mu + q * sigma</span> (q is negative, so it sits below the average day). <span class="mono">hits</span> marks each <em>test</em> day the return fell below it. Those True/False values are all the backtests ever see.</p>
+          <p class="takeaway">Aha: the training years set the knobs once; the test years only ever see frozen knobs and past data.</p>
+          <div class="quiz" data-quiz="codeVaR"></div>
+        </article>
+
+        <article class="plain-card" id="code-kupiec">
+          <div class="pc-head"><span class="step">C7</span><h3>kupiec: did the alarm ring the right number of times?</h3></div>
+          <p class="links">Math: <a href="#eq-14">card 14 (backtests)</a>.</p>
+          <p class="picture"><b>In plain words:</b> count the breaches, then compare two stories: "the true breach rate is 1%" vs "the true rate is whatever we saw". If the second story is far more believable, the model's VaR is miscalibrated.</p>
+          <div class="codebox"><div class="codefile">model/garch.py</div><pre class="code"><span class="l"><span class="ln">181</span><span class="kw">def</span> kupiec(hits, p):</span><span class="l"><span class="ln">182</span>    <span class="cm">&quot;&quot;&quot;Unconditional coverage LR test (Kupiec, 1995). hits: (n,) bool. Returns (LR, p-value).&quot;&quot;&quot;</span></span><span class="l"><span class="ln">183</span>    n, k = hits.size, int(hits.sum())</span><span class="l"><span class="ln">184</span>    phat = k / n</span><span class="l"><span class="ln">185</span>    lr = -2 * (_xlogy(n - k, 1 - p) + _xlogy(k, p) - _xlogy(n - k, 1 - phat) - _xlogy(k, phat))</span><span class="l"><span class="ln">186</span>    <span class="kw">return</span> lr, math.erfc(math.sqrt(max(lr, 0) / 2))          <span class="cm"># chi-square(1) tail</span></span></pre></div>
+          <div class="recipe"><div>183–184</div><p>n test days, k breaches, observed rate p̂ = k / n. For the revised model at 1%: 51 / 2,932 = 1.74%.</p><div>185</div><p>The likelihood-ratio statistic: how much more believable p̂ is than the promised p. It is 0 when they match exactly. <span class="mono">_xlogy</span> safely handles 0 × log 0 when there are no breaches.</p><div>186</div><p>Turn LR into a p-value with <span class="mono">erfc</span> (the chi-square tail with 1 degree of freedom, written without SciPy). p &lt; 0.05 → reject.</p></div>
+          <p><b>Christoffersen</b> (lines 189–203) adds a 2×2 count of yesterday-breach / today-breach pairs, to test whether breaches clump together, and adds that to the Kupiec statistic.</p>
+          <p class="takeaway">Aha: a backtest is just a count plus a fair way to ask, "is this count too far from what was promised?"</p>
+          <div class="quiz" data-quiz="codeKupiec"></div>
+        </article>
+
+        <article class="plain-card" id="code-tests">
+          <div class="pc-head"><span class="step">C8</span><h3>How we know the code is right: six checks</h3></div>
+          <p class="picture"><b>In plain words:</b> <span class="mono">model/test_garch.py</span> runs six checks in about 2 seconds and prints "all garch tests passed". Each one targets a place where a silent bug would change our results.</p>
+          <div class="recipe">
+            <div>1. Quantiles</div><p>Our hand-written quantiles match published tables: normal −2.3263 and −1.6449; the Student-t with ν = 5 matches its table value; a t with huge ν turns into the normal.</p>
+            <div>2. Constraints</div><p>1,000 random inputs through <span class="mono">unpack</span>: every knob is valid every time.</p>
+            <div>3. Nesting</div><p>GJR with γ = 0 gives exactly the same risk path as plain GARCH.</p>
+            <div>4. Parameter recovery</div><p>Simulate 8,000 days from a GJR-t with <em>known</em> knobs (γ = 0.12, β = 0.88, ν = 6), fit it, and check that we get the knobs back. The revised model must also fit that data better than plain Gaussian GARCH.</p>
+            <div>5. Kupiec</div><p>Exactly 10 breaches in 1,000 days at 1% gives LR = 0. Twenty breaches is rejected.</p>
+            <div>6. Rolling benchmark</div><p>The fast rolling-window formula equals a direct standard deviation.</p>
+          </div>
+          <p class="takeaway">Aha: check 4 is the strongest. If the code can recover knobs we planted ourselves, we can trust the knobs it finds in real data.</p>
+          <div class="quiz" data-quiz="codeTests"></div>
+        </article>
+      </section>
+
 <!-- 6 -->
       <section id="questions">
         <div class="sec-head">
-          <span class="eyebrow">Section 8</span>
+          <span class="eyebrow">Section 9</span>
           <h2>Tough questions</h2>
           <p>Likely questions from the instructor or classmates, with answers you can give in your own words. Each is tagged with what it's really probing.</p>
         </div>
@@ -1939,9 +2094,26 @@
               <p>Training covers 25 years and several crises (1998, the 2000–02 dot-com crash, 2008), so the model has seen bad times. Testing covers over 11 years the model never saw, including 2018, the COVID crash, the 2022 sell-off and April 2025. About two-thirds train, one-third test.</p>
             </div></details>
 
+          <details><summary><span>How do you know your code is correct?</span><span class="lvl">implementation</span></summary>
+            <div class="ans">
+              <p>Six automated checks (see <a href="#code-tests">the code section</a>). The strongest is parameter recovery: we simulate 8,000 days from a model with knobs we chose, fit it, and get those knobs back. Our quantiles match published tables, the constraints hold on 1,000 random inputs, and GJR with γ = 0 reproduces plain GARCH exactly.</p>
+              <p class="say">Say: "We tested it the way you'd test a scale: weigh something whose weight you already know."</p>
+            </div></details>
+
+          <details><summary><span>Your model is a Python for-loop. Isn't that slow, or bad practice in NumPy?</span><span class="lvl">implementation</span></summary>
+            <div class="ans">
+              <p>The recursion has to be a loop: each day's risk needs the previous day's risk, so the days can't be computed all at once. Everything that <em>can</em> be vectorized is (the likelihood terms, the indicator, the backtest counts). The full run, fitting four models with hundreds of optimizer steps each over 6,301 days, takes about 4 seconds.</p>
+            </div></details>
+
+          <details><summary><span>Is there any look-ahead bias in your forecasts?</span><span class="lvl">rigor</span></summary>
+            <div class="ans">
+              <p>No. The knobs are fitted on 1990–2014 only and then frozen. Each day's σ is computed from earlier days only (the recursion reads <span class="mono">e[t − 1]</span>, never <span class="mono">e[t]</span>), and μ is the training mean. The backtests count breaches on 2015–2026 days only.</p>
+              <p class="say">Say: "Every forecast uses only information available the evening before."</p>
+            </div></details>
+
           <details><summary><span>Why Nelder–Mead instead of gradient descent or BFGS?</span><span class="lvl">implementation</span></summary>
             <div class="ans">
-              <p>It needs no derivatives. Gradients of the GARCH likelihood have to run back through the whole recursion, which is error-prone to derive and code by hand. With only 4–6 parameters, Nelder–Mead is reliable and fast enough. SciPy's optimizers aren't allowed in the course, so we wrote it ourselves (about 30 lines).</p>
+              <p>It needs no derivatives. Gradients of the GARCH likelihood have to run back through the whole recursion, which is error-prone to derive and code by hand. With only 4–6 parameters, Nelder–Mead is reliable and fast enough. SciPy's optimizers aren't allowed in the course, so we wrote it ourselves (32 lines).</p>
             </div></details>
 
           <details><summary><span>How do you know the optimizer found the real maximum?</span><span class="lvl">implementation</span></summary>
@@ -2061,7 +2233,7 @@
       <!-- 7 -->
       <section id="words">
         <div class="sec-head">
-          <span class="eyebrow">Section 9</span>
+          <span class="eyebrow">Section 10</span>
           <h2>Say this, not that</h2>
           <p>Small wording slips invite hard follow-up questions. These are the ones to watch.</p>
         </div>
@@ -2081,7 +2253,7 @@
       <!-- 8 -->
       <section id="formulas">
         <div class="sec-head">
-          <span class="eyebrow">Section 10</span>
+          <span class="eyebrow">Section 11</span>
           <h2>Formula sheet</h2>
           <p>Every equation in the study, in the order the pipeline uses them.</p>
         </div>
@@ -2107,7 +2279,7 @@
       <!-- 9 -->
       <section id="sources">
         <div class="sec-head">
-          <span class="eyebrow">Section 11</span>
+          <span class="eyebrow">Section 12</span>
           <h2>Who said what</h2>
           <p>If someone asks "where does that come from?", this is the source to name.</p>
         </div>
@@ -2131,7 +2303,7 @@
       <!-- 10 -->
       <section id="drill">
         <div class="sec-head">
-          <span class="eyebrow">Section 12</span>
+          <span class="eyebrow">Section 13</span>
           <h2>Flashcard drill</h2>
           <p>Say the plain meaning out loud before you reveal it. Cards are drawn from the glossary above, filtered by the same topic chips.</p>
         </div>
@@ -2151,7 +2323,7 @@
       <!-- 12 -->
       <section id="exam-sec">
         <div class="sec-head">
-          <span class="eyebrow">Section 13</span>
+          <span class="eyebrow">Section 14</span>
           <h2>Final exam</h2>
           <p>Fifteen questions drawn at random from every mini quiz on this page. Aim for 12 or more before presenting. Hit "New exam" for a fresh draw.</p>
         </div>
@@ -2401,6 +2573,43 @@
       { q: "With 6,301 days, BIC charges each knob about…", o: ["2 points", "8.7 points (ln 6,301)", "6,301 points", "0 points"], a: 1, w: "ln n grows with the sample, so BIC is stricter than AIC's flat 2." },
       { q: "Which comparison is NOT valid with AIC?", o: ["Two models fitted to different data sets", "GARCH vs GJR on the same days", "Normal vs Student-t shocks on the same days", "4 vs 6 parameters on the same days"], a: 0, w: "AIC only compares models fitted to the same data; on different data the scores mean nothing side by side." },
       { q: "Good AIC on 1990–2014 proves the model forecasts well in 2015–2026?", o: ["No, AIC measures fit on the training data; the backtests check forecasting", "Yes, always", "Only for BIC", "Only if k is small"], a: 0, w: "That's why we also ran the test-period backtests and log scores. They agreed." }
+    ],
+    codeVar: [
+      { q: "Why is variance_path a for-loop instead of one vectorized line?", o: ["Each day needs yesterday's answer", "NumPy can't square numbers", "Loops are always faster", "To save memory"], a: 0, w: "A recursion has to go day by day." },
+      { q: "What does gamma * neg[t - 1] add?", o: ["Extra reaction (γ) only when yesterday was a down day", "A penalty on every day", "The long-run level", "Nothing; it's always 0"], a: 0, w: "neg is the 𝟙[e < 0] light switch." },
+      { q: "How does the same function produce plain GARCH?", o: ["Pass gamma = 0", "Delete line 78", "Pass beta = 0", "It can't"], a: 0, w: "With γ = 0, the bad-news term disappears. A test checks this." }
+    ],
+    codeUnpack: [
+      { q: "Why does the code write omega = exp(z[0])?", o: ["An exponential is always positive, so ω > 0 automatically", "It makes ω bigger", "Because ω is a probability", "To slow the optimizer down"], a: 0, w: "The optimizer can try any z; ω stays valid." },
+      { q: "Dividing the weights by (1 + their total) guarantees…", o: ["α + γ/2 + β < 1", "α = β", "ν > 2", "ω < 1"], a: 0, w: "There's always one 'slice' left over, so the sum stays below 1: stationary." },
+      { q: "Why nu = 2 + exp(...)?", o: ["The Student-t's variance only exists for ν > 2", "To make tails thinner", "ν must be an integer", "No reason"], a: 0, w: "Unit-variance scaling needs ν − 2 > 0." }
+    ],
+    codeLL: [
+      { q: "Why does the function return the NEGATIVE log-likelihood?", o: ["Nelder–Mead minimizes, and we want the highest likelihood", "Likelihoods are negative anyway", "To confuse reviewers", "It's required by NumPy"], a: 0, w: "Minimizing −ℓ is the same as maximizing ℓ." },
+      { q: "In the normal line, what does e**2 / s2 measure?", o: ["The surprise in typical moves, squared", "The average return", "The number of breaches", "The AIC"], a: 0, w: "A big surprise on a calm day is costly." },
+      { q: "Why do logs matter here?", o: ["A product of 6,301 small probabilities would underflow to 0", "Logs make the model asymmetric", "They remove outliers", "They're faster than addition"], a: 0, w: "The log of a product is a sum of manageable numbers." }
+    ],
+    codeNM: [
+      { q: "How many points are in the simplex for 6 searched numbers?", o: ["7", "6", "2", "12"], a: 0, w: "d + 1 points for d numbers." },
+      { q: "What does 'reflect' do?", o: ["Flips the worst point through the centroid of the others", "Moves the best point", "Computes a gradient", "Restarts from scratch"], a: 0, w: "Line 19: centroid + (centroid − worst)." },
+      { q: "When does it stop?", o: ["When the best and worst scores agree within tol", "After exactly 10 steps", "When a gradient is zero", "Never"], a: 0, w: "Line 16." }
+    ],
+    codeFit: [
+      { q: "Why restart Nelder–Mead from its own answer?", o: ["To make sure the simplex didn't collapse before reaching the minimum", "To change the data", "To add parameters", "Because the first run is always wrong"], a: 0, w: "Each restart uses a smaller simplex and stops once the gain is tiny." },
+      { q: "In fit, k for the revised model is…", o: ["6 (μ, ω, α, γ, β, ν)", "4", "5", "3"], a: 0, w: "Line 122. The original has 4." }
+    ],
+    codeVaR: [
+      { q: "What prevents look-ahead bias in the forecasts?", o: ["Knobs fitted on training only, and σ_t built from days before t", "Shuffling the data", "Using the test mean", "Nothing does"], a: 0, w: "Line 78 reads e[t − 1], never e[t]." },
+      { q: "The VaR line in code is…", o: ["mu + q * sigma, with q negative", "mu − sigma", "q * mu", "sigma squared"], a: 0, w: "run_garch.py line 39." },
+      { q: "How do we get the Student-t's q without SciPy?", o: ["Numerically integrate its density, then invert", "Look it up online", "Use the normal's q", "Guess"], a: 0, w: "std_t_ppf integrates after a tan substitution; a test checks it against a table." }
+    ],
+    codeKupiec: [
+      { q: "Kupiec's LR is exactly 0 when…", o: ["the breach rate equals the promised rate", "there are no breaches", "every day is a breach", "p = 0.5"], a: 0, w: "Two stories agree, so neither is more believable." },
+      { q: "Revised model at 1%: p̂ = 51 / 2,932 ≈ …", o: ["1.74%", "1.00%", "5.00%", "0.17%"], a: 0, w: "Above 1%, and far enough above to be rejected." }
+    ],
+    codeTests: [
+      { q: "What is a parameter-recovery test?", o: ["Simulate data from known knobs, fit, and check you get them back", "Re-download the data", "Check the code compiles", "Compare with a classmate"], a: 0, w: "Like weighing something whose weight you already know." },
+      { q: "Why test that GJR with γ = 0 equals GARCH?", o: ["It proves the asymmetry term is wired in only where it should be", "To speed up the code", "Because γ is always 0", "It's required by Kupiec"], a: 0, w: "Nesting check: the revised model must contain the original as a special case." }
     ],
     levels: [
       { q: "A 5% VaR should be crossed about…", o: ["1 day in 20", "1 day in 100", "5 days a year", "never"], a: 0, w: "5% of days ≈ once a month. 1% ≈ two or three times a year." },
