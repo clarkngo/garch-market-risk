@@ -135,3 +135,7 @@ pre.code.snippet { border-radius: 8px; margin: 8px 0 18px; max-height: none; }
   .brand { font-size: 14px; }
 }
 @media (max-width: 480px) { .toplinks a[href^="https"], .toplinks a[href="#code"] { display: none; } }
+
+.video-block { margin: 22px 0 6px; max-width: 760px; }
+.video-block video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--border); border-radius: 10px; background: #131c27; }
+.video-block figcaption { font-size: 13px; margin-top: 8px; }

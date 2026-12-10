@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Forecasting Market Risk from Scratch</title>
 <meta name="description" content="DS 623 research portal: GARCH and GJR-GARCH volatility models built from scratch in NumPy, backtested as Value-at-Risk on real US market data.">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <script>
   window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "global" }, startup: { typeset: false } };
 </script>
@@ -40,6 +40,12 @@
       <div class="loop" aria-label="Framework stages">
         <span>Derive GARCH</span><i>→</i><span>Implement in NumPy</span><i>→</i><span class="shock">Test on a crisis</span><i>→</i><span>Diagnose assumptions</span><i>→</i><span>Revise to GJR-GARCH-t</span>
       </div>
+      <figure class="video-block">
+        <video controls preload="metadata" playsinline poster="assets/video/garch-walkthrough-poster.jpg">
+          <source src="assets/video/garch-walkthrough.mp4" type="video/mp4">
+        </video>
+        <figcaption class="muted">3-minute narrated tour: the interactive lab, the from-scratch code, the tests, the study-guide simulator and the COVID-crash animation.</figcaption>
+      </figure>
     </section>
 
     <section id="abstract" class="paper-section">
