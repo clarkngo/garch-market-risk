@@ -11,6 +11,11 @@ We derive GARCH(1,1) from first principles, implement it and its maximum-likelih
 - Slides: https://clarkngo.github.io/garch-market-risk/presentations/ds623-garch-market-risk.html
 - Study guide (terms, our numbers, likely questions): https://clarkngo.github.io/garch-market-risk/presentations/defense-guide.html
 
+
+## Animated prototype
+
+[Woodblock markets](https://clarkngo.github.io/animation-styles/woodblock-markets/) draws every market year since 1990 as a wave print: crest height is the GJR-GARCH volatility and red boats are the 1% VaR breaches.
+
 ## GARCH study (chosen project direction)
 
 We forecast **how wild tomorrow's stock market could be**. The original model is **GARCH(1,1) with normal errors**. The revised model is **GJR-GARCH(1,1) with Student-t errors**, which lets bad days raise risk more than good days and allows for crash-sized moves. Both models are fitted by maximum likelihood with a hand-written Nelder–Mead optimizer in NumPy. We judge them with **Value-at-Risk backtests** on real daily US market returns from the Kenneth R. French Data Library: we fit on 1990–2014 and test on 2015–Aug 2026, which includes the 2020 COVID crash.
