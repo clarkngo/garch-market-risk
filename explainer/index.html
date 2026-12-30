@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Why Risk Clusters · a Manim-style GARCH explainer</title>
+<meta name="description" content="A Manim-style math explainer for the garch-market-risk project: the GARCH equation written term by term, fitted on real US market returns, then tested on the 2020 crash, where GJR-GARCH with Student-t errors had 2 breaches of its 1% Value-at-Risk against 6 for plain GARCH.">
+<style>
+@font-face{font-family:KMath;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-Italic.woff2) format('woff2');font-display:block}
+@font-face{font-family:KMain;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Regular.woff2) format('woff2');font-display:block}
+:root{color-scheme:dark;--bg:#0c0c0e;--fg:#ece9e2;--blue:#58a6ef;--orange:#eb6834;--gray:#8a8984;--red:#fc5c5c;--yellow:#f4d35e;--green:#7bc67b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:15px/1.4 KMain,'Latin Modern Roman','Cambria',Georgia,serif}
+.bar{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;z-index:5;flex-wrap:wrap}
+.bar a,.bar button{font:13px/1 system-ui,-apple-system,sans-serif;color:var(--fg);background:#1c1c20;border:1px solid #34343a;border-radius:4px;padding:8px 11px;text-decoration:none;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;white-space:nowrap}
+.bar button[aria-current=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.bar a:focus-visible,.bar button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.bar .sp{margin-left:auto}
+.chap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.chap::-webkit-scrollbar{display:none}
+svg#v{position:fixed;left:0;right:0;top:56px;bottom:64px;width:100%;height:calc(100% - 120px);display:block}
+.sub{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));margin:0 auto;max-width:min(900px,94vw);text-align:center;font:17px/1.4 system-ui,-apple-system,sans-serif;color:#d6d3cc;min-height:2.8em;transition:opacity .3s}
+.prog{position:fixed;left:0;right:0;bottom:0;height:3px;background:#1c1c20}.prog i{display:block;height:100%;width:0;background:var(--yellow);transition:width .4s}
+svg text{font-family:KMain,'Latin Modern Roman',Georgia,serif}
+svg .m{font-family:KMath,'Latin Modern Math','Cambria Math',Georgia,serif;font-style:normal}
+svg .ui{font-family:system-ui,-apple-system,sans-serif}
+svg .t{transform-box:fill-box;transform-origin:center}
+@media (max-width:700px){.sub{font-size:14.5px}.bar a,.bar button{font-size:12px;padding:7px 8px}svg#v{top:98px;height:calc(100% - 170px)}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="../" aria-label="Back to the garch-market-risk project">← Project</a>
+  <button id="pp" type="button" aria-label="Pause">❚❚</button>
+  <div class="chap" id="chap" role="group" aria-label="Chapters"></div>
+</div>
+<svg id="v" role="img" aria-label="Animated explainer of the GARCH volatility model"></svg>
+<div class="sub" id="sub" aria-live="polite"></div>
+<div class="prog"><i id="pg"></i></div>
+<script>
+'use strict';
+/* Real data, exported from garch-market-risk (run_garch + garch.forecast_sigma/quantile):
+   daily US market return in % (Mkt-RF + RF, Kenneth R. French Data Library), 2 Dec 2019 – 30 Jun 2020,
+   with each model's one-day-ahead sigma and 1% VaR. */
+const D={};
+Object.assign(D,{"d":[20191202,20191203,20191204,20191205,20191206,20191209,20191210,20191211,20191212,20191213,20191216,20191217,20191218,20191219,20191220,20191223,20191224,20191226,20191227,20191230,20191231,20200102,20200103,20200106,20200107,20200108,20200109,20200110,20200113,20200114,20200115,20200116,20200117,20200121,20200122,20200123,20200124,20200127,20200128,20200129,20200130,20200131,20200203,20200204,20200205,20200206,20200207,20200210,20200211,20200212,20200213,20200214,20200218,20200219,20200220,20200221,20200224,20200225,20200226,20200227,20200228,20200302,20200303,20200304,20200305,20200306,20200309,20200310,20200311,20200312,20200313,20200316,20200317,20200318,20200319,20200320,20200323,20200324,20200325,20200326,20200327,20200330,20200331,20200401,20200402,20200403,20200406,20200407,20200408,20200409,20200413,20200414,20200415,20200416,20200417,20200420,20200421,20200422,20200423,20200424,20200427,20200428,20200429,20200430,20200501,20200504,20200505,20200506,20200507,20200508,20200511,20200512,20200513,20200514,20200515,20200518,20200519,20200520,20200521,20200522,20200526,20200527,20200528,20200529,20200601,20200602,20200603,20200604,20200605,20200608,20200609,20200610,20200611,20200612,20200615,20200616,20200617,20200618,20200619,20200622,20200623,20200624,20200625,20200626,20200629,20200630],"r":[-0.86,-0.65,0.61,0.14,0.92,-0.32,-0.07,0.29,0.91,-0.02,0.75,0.11,-0.04,0.44,0.49,0.11,0.02,0.5,-0.08,-0.56,0.29,0.87,-0.66,0.37,-0.18,0.48,0.66,-0.33,0.74,-0.05,0.17,0.89,0.29,-0.31,0.09,0.09,-0.96,-1.55,1.03,-0.09,0.35,-1.73,0.85,1.58,0.98,0.28,-0.54,0.74,0.28,0.67,-0.08,0.15,-0.18,0.61,-0.34,-1.11,-3.38,-3.08,-0.51,-4.21,-0.77,4.32,-2.79,4.04,-3.37,-1.77,-7.78,4.75,-5.05,-9.62,8.99,-12.0,5.89,-5.55,1.32,-4.14,-2.55,9.35,1.18,6.04,-3.47,3.18,-1.43,-4.5,2.1,-1.64,7.1,-0.11,3.42,1.59,-0.92,3.03,-2.15,0.62,2.73,-1.57,-3.09,2.31,0.12,1.43,1.73,-0.45,2.92,-1.18,-2.91,0.54,0.95,-0.52,1.33,1.9,0.06,-2.07,-1.89,1.15,0.57,3.24,-1.01,1.8,-0.71,0.27,1.23,1.54,-0.41,0.59,0.51,0.81,1.41,-0.34,2.5,1.35,-0.86,-0.55,-5.91,1.29,1.08,1.88,-0.41,0.18,-0.45,0.71,0.41,-2.62,1.13,-2.43,1.5,1.58],"gs":[0.554,0.599,0.615,0.618,0.599,0.634,0.622,0.604,0.589,0.625,0.605,0.621,0.602,0.584,0.578,0.576,0.56,0.544,0.546,0.532,0.547,0.537,0.576,0.595,0.585,0.571,0.569,0.581,0.574,0.593,0.576,0.56,0.597,0.584,0.576,0.559,0.544,0.604,0.746,0.773,0.745,0.723,0.866,0.864,0.942,0.943,0.907,0.886,0.875,0.842,0.83,0.798,0.768,0.742,0.734,0.716,0.767,1.237,1.489,1.431,1.84,1.771,2.095,2.159,2.362,2.458,2.4,3.221,3.357,3.521,4.369,4.902,5.828,5.801,5.755,5.49,5.365,5.162,5.606,5.347,5.378,5.22,5.051,4.828,4.781,4.59,4.397,4.659,4.436,4.335,4.151,3.962,3.87,3.739,3.564,3.482,3.349,3.316,3.225,3.071,2.953,2.854,2.723,2.724,2.619,2.638,2.517,2.412,2.304,2.227,2.19,2.087,2.081,2.062,1.991,1.904,2.038,1.967,1.943,1.865,1.78,1.732,1.708,1.635,1.568,1.502,1.451,1.441,1.38,1.498,1.48,1.437,1.382,2.173,2.102,2.026,2.004,1.914,1.826,1.747,1.677,1.604,1.714,1.665,1.743,1.715],"gv":[-1.246,-1.351,-1.387,-1.394,-1.35,-1.431,-1.404,-1.361,-1.328,-1.409,-1.364,-1.401,-1.356,-1.314,-1.301,-1.296,-1.258,-1.222,-1.226,-1.195,-1.23,-1.207,-1.295,-1.34,-1.317,-1.285,-1.28,-1.308,-1.292,-1.336,-1.296,-1.26,-1.346,-1.314,-1.296,-1.257,-1.221,-1.361,-1.691,-1.755,-1.69,-1.639,-1.972,-1.967,-2.147,-2.15,-2.066,-2.019,-1.991,-1.916,-1.886,-1.813,-1.743,-1.683,-1.663,-1.621,-1.74,-2.834,-3.421,-3.285,-4.238,-4.076,-4.83,-4.98,-5.45,-5.675,-5.541,-7.45,-7.766,-8.149,-10.121,-11.36,-13.515,-13.451,-13.344,-12.729,-12.438,-11.966,-12.998,-12.394,-12.468,-12.1,-11.708,-11.187,-11.078,-10.635,-10.185,-10.795,-10.275,-10.041,-9.613,-9.173,-8.96,-8.656,-8.249,-8.058,-7.747,-7.67,-7.459,-7.102,-6.825,-6.597,-6.29,-6.294,-6.049,-6.093,-5.812,-5.568,-5.317,-5.138,-5.05,-4.811,-4.798,-4.752,-4.589,-4.387,-4.699,-4.533,-4.477,-4.296,-4.097,-3.986,-3.93,-3.76,-3.604,-3.451,-3.332,-3.309,-3.168,-3.442,-3.399,-3.298,-3.172,-5.012,-4.847,-4.67,-4.617,-4.41,-4.204,-4.021,-3.859,-3.688,-3.944,-3.83,-4.011,-3.947],"js":[0.501,0.598,0.639,0.621,0.605,0.59,0.592,0.579,0.565,0.552,0.54,0.529,0.518,0.509,0.5,0.491,0.482,0.475,0.467,0.463,0.51,0.5,0.492,0.551,0.539,0.534,0.523,0.513,0.522,0.512,0.504,0.494,0.486,0.478,0.489,0.481,0.473,0.6,0.837,0.81,0.785,0.76,0.994,0.958,0.926,0.894,0.863,0.862,0.833,0.806,0.78,0.756,0.732,0.715,0.693,0.688,0.797,1.502,1.861,1.798,2.355,2.279,2.19,2.356,2.263,2.523,2.514,3.806,3.65,3.99,5.278,5.064,6.641,6.366,6.454,6.184,6.132,5.957,5.715,5.476,5.251,5.203,4.987,4.812,4.918,4.714,4.562,4.377,4.195,4.022,3.856,3.713,3.561,3.512,3.366,3.228,3.154,3.245,3.112,2.984,2.861,2.744,2.638,2.531,2.47,2.617,2.51,2.407,2.319,2.225,2.135,2.048,2.12,2.161,2.073,1.989,1.911,1.877,1.802,1.753,1.683,1.616,1.553,1.502,1.443,1.387,1.333,1.282,1.242,1.197,1.152,1.16,1.139,2.495,2.393,2.295,2.203,2.12,2.034,1.961,1.882,1.806,2.003,1.922,2.066,1.983],"jv":[-1.213,-1.457,-1.559,-1.516,-1.475,-1.437,-1.441,-1.408,-1.373,-1.342,-1.312,-1.284,-1.257,-1.234,-1.21,-1.188,-1.167,-1.147,-1.129,-1.118,-1.235,-1.211,-1.19,-1.339,-1.308,-1.296,-1.269,-1.243,-1.267,-1.241,-1.22,-1.197,-1.177,-1.156,-1.183,-1.163,-1.143,-1.461,-2.058,-1.989,-1.927,-1.863,-2.45,-2.361,-2.279,-2.199,-2.122,-2.12,-2.047,-1.978,-1.913,-1.854,-1.794,-1.75,-1.696,-1.684,-1.956,-3.724,-4.626,-4.469,-5.864,-5.675,-5.451,-5.868,-5.634,-6.286,-6.264,-9.505,-9.116,-9.968,-13.199,-12.664,-16.62,-15.93,-16.149,-15.474,-15.342,-14.902,-14.295,-13.697,-13.132,-13.012,-12.47,-12.029,-12.297,-11.784,-11.403,-10.939,-10.483,-10.049,-9.631,-9.274,-8.89,-8.768,-8.403,-8.056,-7.87,-8.1,-7.765,-7.443,-7.135,-6.841,-6.575,-6.307,-6.155,-6.524,-6.254,-5.997,-5.775,-5.538,-5.313,-5.096,-5.277,-5.378,-5.158,-4.948,-4.752,-4.665,-4.478,-4.355,-4.179,-4.012,-3.853,-3.724,-3.577,-3.436,-3.302,-3.174,-3.072,-2.959,-2.848,-2.868,-2.814,-6.216,-5.961,-5.716,-5.483,-5.276,-5.06,-4.876,-4.678,-4.488,-4.982,-4.779,-5.141,-4.933]});
+const P={g:{omega:.012314,alpha:.084039,gamma:0,beta:.905716,pers:.989755,hl:67.31,lr:1.0963,q:-2.3263},
+         j:{omega:.011551,alpha:.000839,gamma:.140825,beta:.917994,nu:7.97,pers:.989245,hl:64.10,lr:1.0363,q:-2.5091},mu:.0435};
+const N=D.d.length;
+const C={fg:'#ece9e2',blue:'#58a6ef',orange:'#eb6834',gray:'#8a8984',red:'#fc5c5c',yellow:'#f4d35e',green:'#7bc67b',dim:'#4a4a50'};
+
+/* ---------- little Manim ---------- */
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('v');
+let W=1600,H=900,K=1,RUN=0,paused=false;class Stop extends Error{}
+function el(tag,a={},parent=svg){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);parent.append(e);return e}
+const smooth=t=>t*t*t*(t*(t*6-15)+10),lin=t=>t;
+function tween(ms,fn,ease=smooth){const r=RUN;return new Promise((res,rej)=>{let t=0,last=performance.now();
+ const f=now=>{if(r!==RUN)return rej(new Stop);const dt=Math.min(64,now-last);last=now;if(!paused)t+=dt;const p=Math.min(1,t/ms);fn(ease(p));p>=1?res():requestAnimationFrame(f)};requestAnimationFrame(f)})}
+const wait=ms=>tween(ms,()=>{},lin);
+const all=(...p)=>Promise.all(p);
+const lag=(items,fn,gap)=>Promise.all(items.map((it,i)=>wait(i*gap).then(()=>fn(it,i))));
+const sub=s=>{const e=document.getElementById('sub');e.style.opacity=0;setTimeout(()=>{e.innerHTML=s;e.style.opacity=1},200)};
+function clear(){svg.innerHTML=''}
+/* Create: draw a path along its length */
+function create(p,ms=900){const L=p.getTotalLength?p.getTotalLength():1000;p.style.strokeDasharray=L;p.style.strokeDashoffset=L;return tween(ms,t=>p.style.strokeDashoffset=L*(1-t)).then(()=>{p.style.strokeDasharray='';p.style.strokeDashoffset=''})}
+/* Write: outline each glyph, then fill it */
+function write(g,ms=1000){const ts=[...(g.tagName==='text'?[g]:g.querySelectorAll('text'))];ts.forEach(t=>{t.style.stroke=t.getAttribute('fill')||C.fg;t.style.strokeWidth=1.2;t.style.strokeDasharray='220';t.style.strokeDashoffset='220';t.style.fillOpacity=0});g.style.opacity=1;
+ return tween(ms,p=>ts.forEach(t=>{t.style.strokeDashoffset=220*(1-Math.min(1,p*1.6));t.style.fillOpacity=Math.max(0,(p-.45)/.55)})).then(()=>ts.forEach(t=>{t.style.stroke='none'}))}
+function fadeIn(e,ms=600,dy=0){e.style.opacity=0;return tween(ms,p=>{e.style.opacity=p;e.style.transform=dy?`translateY(${(1-p)*dy}px)`:''})}
+function fadeOut(e,ms=500,dy=0){return tween(ms,p=>{e.style.opacity=1-p;if(dy)e.style.transform=`translateY(${p*dy}px)`}).then(()=>e.remove())}
+function indicate(e,col=C.yellow,ms=900){e.classList.add('t');const fills=[...e.querySelectorAll('text,tspan')].concat(e.tagName==='text'?[e]:[]),old=fills.map(f=>f.getAttribute('fill'));
+ return tween(ms,p=>{const s=Math.sin(p*Math.PI);e.style.transform=`scale(${1+.2*s})`;fills.forEach((f,i)=>f.setAttribute('fill',s>.15?col:(old[i]||C.fg)))},lin).then(()=>{e.style.transform='';fills.forEach((f,i)=>old[i]?f.setAttribute('fill',old[i]):f.removeAttribute('fill'))})}
+function surround(e,col=C.yellow,pad=12){const b=e.getBBox(),m=e.transform?.baseVal?.consolidate?.()?.matrix,tx=m?m.e:0,ty=m?m.f:0;const r=el('rect',{x:b.x+tx-pad,y:b.y+ty-pad,width:b.width+pad*2,height:b.height+pad*2,fill:'none',stroke:col,'stroke-width':3,rx:4},e.parentNode);return create(r,700).then(()=>r)}
+function countTo(t,from,to,ms,fmt=v=>v.toFixed(0)){return tween(ms,p=>t.textContent=fmt(from+(to-from)*p))}
+function txt(s,x,y,{size=34,fill=C.fg,anchor='middle',cls='',parent=svg,weight}={}){const t=el('text',{x,y,'font-size':size*K,fill,'text-anchor':anchor,class:cls},parent);if(weight)t.setAttribute('font-weight',weight);t.textContent=s;return t}
+
+/* ---------- math typesetting: terms laid out in a row ----------
+   a term is a list of atoms: ['i','σ'] italic, ['r','='] roman, ['^','2'] sup, ['_','t'] sub, ['^_','2','t−1'] both */
+function term(atoms,{size=64,fill=C.fg}={}){const g=el('g',{});const t=el('text',{'font-size':size*K,fill,x:0,y:0},g);
+ for(const a of atoms){const k=a[0];
+  if(k==='i'||k==='r'){const s=el('tspan',{class:k==='i'?'m':''},t);s.textContent=a[1]}
+  else if(k==='^'||k==='_'){const s=el('tspan',{'font-size':size*K*.7,dy:(k==='^'?-.42:.3)+'em'},t);s.textContent=a[1];const back=el('tspan',{'font-size':size*K*.7,dy:(k==='^'?.42:-.3)+'em'},t);back.textContent='\u200b'}
+  else if(k==='^_'){const s=el('tspan',{'font-size':size*K*.7,dy:'-.42em'},t);s.textContent=a[1];const u=el('tspan',{'font-size':size*K*.7,dx:(-.5*a[1].length)+'em',dy:'.72em',class:/[a-z]/.test(a[2])?'m':''},t);u.textContent=a[2];const back=el('tspan',{'font-size':size*K*.7,dy:'-.3em'},t);back.textContent='\u200b'}}
+ return g}
+function row(terms,cx,cy,gap=14){let f=1,gs,ws,total;for(let k=0;k<3;k++){gs=terms.map(([a,o])=>term(a,Object.assign({},o,{size:((o&&o.size)||64)*f})));ws=gs.map(g=>g.getBBox().width);total=ws.reduce((a,b)=>a+b,0)+gap*K*(gs.length-1);if(total<=W*.94)break;gs.forEach(g=>g.remove());f*=W*.92/total}let x=cx-total/2;
+ gs.forEach((g,i)=>{g.setAttribute('transform',`translate(${x},${cy})`);g.dataset.x=x;g.dataset.w=ws[i];x+=ws[i]+gap*K});return gs}
+function moveTo(g,x,y,ms=900){const m=/translate\(([-\d.e]+),([-\d.e]+)\)/.exec(g.getAttribute('transform')||'translate(0,0)'),x0=+m[1],y0=+m[2];return tween(ms,p=>g.setAttribute('transform',`translate(${x0+(x-x0)*p},${y0+(y-y0)*p})`))}
+function brace(x0,x1,y,label,col,{size=26}={}){const g=el('g',{});const mid=(x0+x1)/2,h=14*K;
+ const p=el('path',{d:`M${x0} ${y} q0 ${h} ${h} ${h} L${mid-h} ${y+h} q${h} 0 ${h} ${h} q0 ${-h} ${h} ${-h} L${x1-h} ${y+h} q${h} 0 ${h} ${-h}`,fill:'none',stroke:col,'stroke-width':2.5},g);
+ const t=txt(label,mid,y+h*2+size*K*1.15,{size,fill:col,parent:g,cls:'ui'});return {g,p,t}}
+
+/* ---------- axes ---------- */
+function axes({x,y,w,h,xr,yr,xt=[],yt=[],xl='',yl='',fmtY=v=>v}){const g=el('g',{});const X=v=>x+(v-xr[0])/(xr[1]-xr[0])*w,Y=v=>y+h-(v-yr[0])/(yr[1]-yr[0])*h;
+ const y0=yr[0]<=0&&yr[1]>=0?Y(0):y+h;
+ const ax=el('path',{d:`M${x} ${y0} H${x+w}`,stroke:C.fg,'stroke-width':2,fill:'none'},g),ay=el('path',{d:`M${x} ${y+h} V${y}`,stroke:C.fg,'stroke-width':2,fill:'none'},g);
+ const labels=el('g',{opacity:0},g);
+ for(const[v,l]of xt){el('path',{d:`M${X(v)} ${y0-6} V${y0+6}`,stroke:C.fg,'stroke-width':2},labels);txt(l,X(v),y+h+30*K,{size:20,fill:C.gray,parent:labels,cls:'ui'})}
+ for(const v of yt){el('path',{d:`M${x-6} ${Y(v)} H${x+6}`,stroke:C.fg,'stroke-width':2},labels);txt(fmtY(v),x-12,Y(v)+7*K,{size:20,fill:C.gray,anchor:'end',parent:labels,cls:'ui'})}
+ if(xl)txt(xl,x+w,y0-14*K,{size:22,fill:C.gray,anchor:'end',parent:labels,cls:'ui'});if(yl)txt(yl,x+10,y-12*K,{size:22,fill:C.gray,anchor:'start',parent:labels,cls:'ui'});
+ const show=async(ms=900)=>{await all(create(ax,ms),create(ay,ms));await fadeIn(labels,400)};return {g,X,Y,show,y0}}
+function months(){const out=[];let m=-1;D.d.forEach((d,i)=>{const mm=Math.floor(d/100)%100;if(mm!==m){m=mm;out.push([i,['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][mm-1]])}});return out}
+const inCrash=i=>D.d[i]>=20200201&&D.d[i]<=20200430;
+function pathOf(vals,X,Y){return vals.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')}
+
+/* ---------- the GARCH equation, reused across scenes ---------- */
+const EQ=()=>[[[['i','σ'],['^_','2','t']]],[[['r','=']]],[[['i','ω']],{fill:C.gray}],[[['r','+']]],[[['i','α'],['i','ε'],['^_','2','t−1']],{fill:C.orange}],[[['r','+']]],[[['i','β'],['i','σ'],['^_','2','t−1']],{fill:C.blue}]];
+
+/* ---------- scenes ---------- */
+const SCENES=[
+['Title',async()=>{const nw=W<1000;const a=txt('Why does risk cluster?',W/2,H/2-30*K,{size:nw?46:78});const b=txt(nw?'GARCH on 25 years of US returns, tested on 2020':'GARCH, fitted on 25 years of US stock returns and tested on the 2020 crash',W/2,H/2+40*K,{size:nw?21:26,fill:C.gray,cls:'ui'});
+ sub('Big market days tend to follow big market days. GARCH is a one-line model of that.');await write(a,1600);await fadeIn(b,700,12);await wait(2200);await all(fadeOut(a),fadeOut(b))}],
+
+['Returns',async()=>{const m=60*K,A=axes({x:m+40*K,y:H*.12,w:W-2*m-60*K,h:H*.7,xr:[0,N-1],yr:[-13,11],xt:months(),yt:[-10,-5,0,5,10],yl:'daily return, %',fmtY:v=>v>0?'+'+v:v});
+ sub('Daily US market return, December 2019 to June 2020. Each line is one trading day.');await A.show();
+ const bars=el('g',{});const ls=D.r.map((r,i)=>el('path',{d:`M${A.X(i)} ${A.y0} V${A.Y(r)}`,stroke:Math.abs(r)>3?C.blue:C.dim,'stroke-width':Math.max(2,4*K),'stroke-linecap':'round',opacity:0},bars));
+ await tween(3800,p=>{const k=Math.floor(p*N);for(let i=0;i<k;i++)ls[i].setAttribute('opacity',1)},lin);
+ sub('Calm December and January. Then a single March holds both the −12% day and the +9.4% day.');
+ const i0=D.d.findIndex(d=>d>=20200224),i1=D.d.findIndex(d=>d>=20200415);const box=el('rect',{x:A.X(i0)-8,y:A.Y(10.5),width:A.X(i1)-A.X(i0)+16,height:A.Y(-12.8)-A.Y(10.5),fill:'none',stroke:C.yellow,'stroke-width':3,rx:6});await create(box,900);
+ const lab=txt('volatility clusters',A.X(i1)+16*K,A.Y(8),{size:30,fill:C.yellow,anchor:'start'});await write(lab,900);
+ await wait(2600);sub('So tomorrow’s risk is not a constant. It depends on what just happened.');await wait(2600);await all(fadeOut(A.g),fadeOut(bars),fadeOut(box),fadeOut(lab))}],
+
+['The equation',async()=>{const size=W<1000?52:72;const gs=row(EQ().map(([a,o])=>[a,Object.assign({size},o||{})]),W/2,H*.38,16);
+ sub('Tomorrow’s variance, σ², is built from three pieces.');for(const g of gs)g.style.opacity=0;await lag(gs,g=>write(g,700),220);await wait(800);
+ const y=H*.38+26*K,bx=i=>[+gs[i].dataset.x,+gs[i].dataset.x+ +gs[i].dataset.w];
+ const b1=brace(...bx(2),y,'a floor',C.gray),b2=brace(...bx(4),y,'yesterday’s surprise',C.orange),b3=brace(...bx(6),y,'yesterday’s variance',C.blue);
+ for(const b of[b1,b2,b3])b.g.style.opacity=0;
+ sub('A small constant floor, ω. Plus α times yesterday’s squared surprise, ε². Plus β times yesterday’s own variance.');
+ for(const b of[b1,b2,b3]){b.g.style.opacity=1;b.t.style.opacity=0;await create(b.p,500);await fadeIn(b.t,400,8);await wait(500)}
+ await wait(1400);await all(...[b1,b2,b3].map(b=>fadeOut(b.g,400)));
+ sub('Fitted by maximum likelihood on 6,301 trading days, 1990–2014:');
+ const vals=[['ω','0.0123',C.gray],['α','0.084',C.orange],['β','0.906',C.blue]];const vy=H*.62;const vg=row(vals.map(([s,v,c])=>[[['i',s],['r',' = '+v]],{size:size*.62,fill:c}]),W/2,vy,70);vg.forEach(g=>g.style.opacity=0);await lag(vg,g=>write(g,700),250);
+ await wait(1200);await indicate(vg[1]);await indicate(vg[2]);
+ const pers=row([[[['i','α'],['r',' + '],['i','β'],['r',' = 0.990']],{size:size*.7,fill:C.yellow}]],W/2,H*.8);pers[0].style.opacity=0;
+ sub('α + β is the persistence: how much of today’s shock is still in tomorrow’s variance. 0.990 means shocks fade slowly.');await write(pers[0],900);await wait(3200);
+ await all(...[...gs,...vg,...pers].map(g=>fadeOut(g,400)))}],
+
+['Half-life',async()=>{const m=70*K,A=axes({x:m+40*K,y:H*.14,w:W-2*m-80*K,h:H*.62,xr:[0,220],yr:[0,1.05],xt:[[0,'0'],[50,'50'],[100,'100'],[150,'150'],[200,'200 days']],yt:[0,.5,1],yl:'share of a shock left in variance',fmtY:v=>v===0?'0':v===1?'100%':'50%'});
+ sub('Hit the model with one big shock and watch it fade. With persistence 0.990, a share of 0.990ᵗ is left after t days.');await A.show();
+ const half=el('path',{d:`M${A.X(0)} ${A.Y(.5)} H${A.X(220)}`,stroke:C.gray,'stroke-width':2,'stroke-dasharray':'8 8',fill:'none'});await create(half,600);
+ const pts=Array.from({length:221},(_,t)=>Math.pow(P.g.pers,t));const curve=el('path',{d:pts.map((v,t)=>(t?'L':'M')+A.X(t)+' '+A.Y(v)).join(' '),stroke:C.blue,'stroke-width':4,fill:'none'});
+ const dot=el('circle',{r:9*K,fill:C.yellow});const day=txt('day 0',A.X(0)+20*K,A.Y(1)-20*K,{size:30,fill:C.yellow,anchor:'start'});
+ const L=curve.getTotalLength();curve.style.strokeDasharray=L;
+ await tween(4200,p=>{const t=p*220;curve.style.strokeDashoffset=L*(1-p);dot.setAttribute('cx',A.X(t));dot.setAttribute('cy',A.Y(Math.pow(P.g.pers,t)));const right=t>150;day.setAttribute('text-anchor',right?'end':'start');day.setAttribute('x',A.X(t)+(right?-18:18)*K);day.setAttribute('y',A.Y(Math.pow(P.g.pers,t))-18*K);day.textContent='day '+Math.round(t)},lin);
+ const hx=A.X(P.g.hl);const v=el('path',{d:`M${hx} ${A.Y(.5)} V${A.Y(0)}`,stroke:C.yellow,'stroke-width':2.5,fill:'none'});await create(v,500);
+ const lab=row([[[['r','half-life = ln 0.5 / ln 0.990 ≈ 67 days']],{size:W<1000?28:36,fill:C.yellow}]],W/2,H*.12);lab[0].style.opacity=0;await write(lab[0],1000);
+ sub('Half of a shock is still there after about 67 trading days: a bad week in March is still in the forecast in June.');await wait(3600);
+ await all(fadeOut(A.g),fadeOut(half),fadeOut(curve),fadeOut(dot),fadeOut(day),fadeOut(v),fadeOut(lab[0]))}],
+
+['The 2020 test',async()=>{const m=60*K,A=axes({x:m+40*K,y:H*.1,w:W-2*m-60*K,h:H*.74,xr:[0,N-1],yr:[-17.5,11],xt:months(),yt:[-15,-10,-5,0,5,10],yl:'daily return vs 1% VaR, %',fmtY:v=>v>0?'+'+v:v});
+ await A.show(600);const bars=el('g',{});D.r.forEach((r,i)=>el('path',{d:`M${A.X(i)} ${A.y0} V${A.Y(r)}`,stroke:C.dim,'stroke-width':Math.max(2,4*K),'stroke-linecap':'round'},bars));await fadeIn(bars,500);
+ sub('Each evening the model sets a floor for tomorrow: the 1% Value-at-Risk, a loss it expects to beat on 99 days out of 100.');
+ const line=el('path',{d:pathOf(D.gv,A.X,A.Y),stroke:C.orange,'stroke-width':3.5,fill:'none'});await create(line,3000);
+ const tag=txt('GARCH, normal errors',A.X(4),A.Y(-9),{size:30,fill:C.orange,anchor:'start'});await write(tag,700);
+ const cnt=txt('breaches Feb–Apr: 0',A.X(N-1),A.Y(-9),{size:30,fill:C.fg,anchor:'end'});await fadeIn(cnt,300);
+ sub('A breach is a day that fell through the floor. Over Feb–Apr 2020 (62 trading days) a 1% VaR should be breached about 0.6 times.');
+ const marks={};let n=0;for(let i=0;i<N;i++)if(inCrash(i)&&D.r[i]<D.gv[i]){n++;const c=el('circle',{cx:A.X(i),cy:A.Y(D.r[i]),r:0,fill:'none',stroke:C.red,'stroke-width':3.5});marks[i]=c;await tween(260,p=>c.setAttribute('r',p*16*K));cnt.textContent='breaches Feb–Apr: '+n;await indicate(cnt,C.red,300)}
+ await wait(1400);
+ sub('Now swap in GJR-GARCH with Student-t errors: bad news counts extra, and the fat-tailed t sets a deeper 1% quantile (−2.51σ instead of −2.33σ).');
+ const from=D.gv.slice(),to=D.jv;await all(tween(1600,p=>line.setAttribute('d',pathOf(from.map((v,i)=>v+(to[i]-v)*p),A.X,A.Y))),tween(1600,p=>line.setAttribute('stroke',p<.5?C.orange:C.blue)));
+ tag.textContent='GJR-GARCH, Student-t';tag.setAttribute('fill',C.blue);
+ for(const i in marks)if(!(D.r[i]<D.jv[i])){const c=marks[i];await tween(220,p=>c.setAttribute('opacity',1-p));n--;cnt.textContent='breaches Feb–Apr: '+n}
+ await indicate(cnt,C.yellow,900);sub('Six breaches become two. The floor drops faster after the first bad days, so fewer later days fall through.');await wait(4200);
+ await all(fadeOut(A.g),fadeOut(bars),fadeOut(line),fadeOut(tag),fadeOut(cnt),...Object.values(marks).map(c=>fadeOut(c)))}],
+
+['Bad news',async()=>{const size=W<1000?42:60;const gs=row([...EQ().map(([a,o])=>[a,Object.assign({size},o||{})]),[[['r','+']],{size}],[[['i','γ'],['r',' I'],['r','('],['i','ε'],['r','<0)'],['i','ε'],['^_','2','t−1']],{size,fill:C.red}]],W/2,H*.16,12);
+ gs.forEach(g=>g.style.opacity=0);sub('GJR-GARCH adds one term: an extra γ·ε², switched on only when yesterday was a down day.');await lag(gs.slice(0,7),g=>write(g,400),60);await wait(300);await write(gs[7],400);await write(gs[8],1100);await surround(gs[8],C.red,10).then(r=>wait(900).then(()=>fadeOut(r)));
+ const m=70*K,A=axes({x:m+40*K,y:H*.3,w:W-2*m-80*K,h:H*.56,xr:[-4,4],yr:[0,3.5],xt:[[-4,'−4%'],[-2,'−2%'],[0,'0'],[2,'+2%'],[4,'+4%']],yt:[0,1,2,3],yl:'tomorrow’s variance',xl:'yesterday’s surprise ε'});await A.show(700);
+ const f=(p,e)=>p.omega+(p.alpha+(e<0?p.gamma:0))*e*e+p.beta*p.lr*p.lr;const xs=Array.from({length:161},(_,i)=>-4+i*.05);
+ const cg=el('path',{d:xs.map((e,i)=>(i?'L':'M')+A.X(e)+' '+A.Y(f(P.g,e))).join(' '),stroke:C.orange,'stroke-width':4,fill:'none'}),cj=el('path',{d:xs.map((e,i)=>(i?'L':'M')+A.X(e)+' '+A.Y(f(P.j,e))).join(' '),stroke:C.blue,'stroke-width':4,fill:'none'});
+ sub('This is the news impact curve: how much one day’s surprise raises tomorrow’s variance. Plain GARCH (orange) is symmetric.');await create(cg,1300);
+ sub('The fitted GJR model (blue) barely reacts to good days (α ≈ 0.001) and reacts hard to bad ones (γ = 0.141).');await create(cj,1300);
+ const dj=el('circle',{r:10*K,fill:C.blue}),dg=el('circle',{r:10*K,fill:C.orange});const read=txt('',W/2,H*.3-24*K,{size:W<1000?22:28,fill:C.fg,cls:'ui'});read.setAttribute('xml:space','preserve');
+ const at=e=>{dg.setAttribute('cx',A.X(e));dg.setAttribute('cy',A.Y(f(P.g,e)));dj.setAttribute('cx',A.X(e));dj.setAttribute('cy',A.Y(f(P.j,e)));read.textContent=`ε = ${e>0?'+':''}${e.toFixed(1)}%  ·  GARCH ${f(P.g,e).toFixed(2)}  ·  GJR ${f(P.j,e).toFixed(2)}`};
+ at(3);await tween(1800,p=>at(3-6*p));await wait(800);await tween(1800,p=>at(-3+6*p));await wait(400);
+ const r3=f(P.j,-3)/f(P.j,3);sub(`After a −3% day the GJR model expects ${r3.toFixed(1)}× the variance it expects after a +3% day. Markets fall faster than they rise.`);await wait(4200);
+ await all(...gs.map(g=>fadeOut(g,400)),fadeOut(A.g),fadeOut(cg),fadeOut(cj),fadeOut(dj),fadeOut(dg),fadeOut(read))}],
+
+['Results',async()=>{const narrow=W<1000;const rows=[['Rolling 250-day',12,'1.516'],['EWMA λ = 0.94',6,'1.360'],['GARCH, normal',6,'1.337'],['GJR-GARCH, t',2,'1.287']];
+ const t=txt('Feb–Apr 2020 breaches of the 1% VaR',W/2,H*.1,{size:narrow?30:40});await write(t,900);
+ const x0=narrow?W*.36:W*.32,x1=W*.86,unit=(x1-x0)/13,top=H*.2,step=Math.min(110*K,H*.11);
+ sub('Same test for all four models, Feb–Apr 2020. About 0.6 breaches would be on target.');
+ const exp=el('path',{d:`M${x0+unit*.6} ${top-14*K} V${top+step*4}`,stroke:C.green,'stroke-width':2.5,'stroke-dasharray':'7 7',fill:'none'});
+ const bars=[];for(const[i,[name,n,ll]]of rows.entries()){const y=top+i*step;const col=i===3?C.blue:i===2?C.orange:C.gray;
+  const lab=txt(name,x0-20*K,y+step*.42,{size:narrow?24:30,fill:col,anchor:'end',cls:'ui'});const b=el('rect',{x:x0,y:y+step*.12,height:step*.5,width:0,fill:col,opacity:.9});const v=txt('0',x0+10*K,y+step*.48,{size:30,fill:C.fg,anchor:'start'});
+  await fadeIn(lab,250);await tween(700,p=>{b.setAttribute('width',unit*n*p);v.setAttribute('x',x0+unit*n*p+12*K);v.textContent=Math.round(n*p)});bars.push(b)}
+ await create(exp,500);const el1=txt('target ≈ 0.6',x0+unit*.6+10*K,top-22*K,{size:22,fill:C.green,anchor:'start',cls:'ui'});await fadeIn(el1,300);
+ await wait(2600);
+ const lines=narrow?['Out of sample, 2015 – Aug 2026 (2,932 days):','−log L per day 1.337 → 1.287 (lower is better).','But GJR-t still breached on 1.74% of days, not 1%.']:['Out of sample, 2015 – Aug 2026 (2,932 days): −log L per day 1.337 → 1.287, lower is better.','But even GJR-t breached its 1% VaR on 1.74% of days. Better, not solved.'];
+ sub('The better crash score holds up out of sample too, with an honest caveat.');const ys=top+step*4+40*K;const ts=lines.map((s,i)=>txt(s,W/2,ys+i*40*K,{size:narrow?22:28,fill:i===lines.length-1?C.yellow:C.fg,cls:'ui'}));for(const x of ts){x.style.opacity=0}for(const x of ts)await fadeIn(x,600,10);
+ await wait(4200);sub('Data: Kenneth R. French Data Library. Model, code and paper: <a href="../" style="color:#f4d35e">garch-market-risk</a>. Also in the <a href="https://clarkngo.github.io/animation-styles/" style="color:#f4d35e">Animation Styles</a> gallery.');await wait(5000)}]
+];
+
+/* ---------- player ---------- */
+let cur=0;const chap=document.getElementById('chap');
+SCENES.forEach(([n],i)=>{const b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+n;b.onclick=()=>go(i);chap.append(b)});
+function mark(){[...chap.children].forEach((b,i)=>b.setAttribute('aria-current',i===cur));chap.children[cur].scrollIntoView({block:'nearest',inline:'nearest'});document.getElementById('pg').style.width=((cur+1)/SCENES.length*100)+'%'}
+function layout(){const b=svg.getBoundingClientRect();const ar=b.width/Math.max(1,b.height);if(ar>=1.2){W=1600;H=Math.round(1600/Math.max(1.45,Math.min(ar,2.2)))}else{W=640;H=Math.round(640/Math.max(.8,ar))}K=W<1000?.9:1;svg.setAttribute('viewBox',`0 0 ${W} ${H}`)}
+async function go(i){const r=++RUN;cur=i;paused=false;document.getElementById('pp').textContent='❚❚';clear();layout();mark();
+ try{for(;cur<SCENES.length;cur++){mark();await SCENES[cur][1]();if(r!==RUN)return;clear()}cur=SCENES.length-1;
+  // the last scene stays up; offer a replay in the subtitle
+ }catch(e){if(!(e instanceof Stop))console.error(e)}}
+document.getElementById('pp').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'▶':'❚❚';e.currentTarget.setAttribute('aria-label',paused?'Play':'Pause')};
+addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();document.getElementById('pp').click()}if(e.key==='ArrowRight'&&cur<SCENES.length-1)go(cur+1);if(e.key==='ArrowLeft'&&cur>0)go(cur-1)});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const b=svg.getBoundingClientRect(),ar=b.width/b.height,wasWide=W===1600;if((ar>=1.2)!==wasWide||Math.abs(W/H-ar)>.25)go(cur)},300)});
+Promise.all([document.fonts.load('40px KMath'),document.fonts.load('40px KMain')]).catch(()=>{}).then(()=>go(0));
+window.MG={go,SCENES,get cur(){return cur},set paused(v){paused=v},D,P};
+</script>
+</body>
+</html>
