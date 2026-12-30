@@ -13,7 +13,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:15px/1.4 KMain,'Latin Modern Roman','Cambria',Georgia,serif}
 .bar{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;z-index:5;flex-wrap:wrap}
 .bar a,.bar button{font:13px/1 system-ui,-apple-system,sans-serif;color:var(--fg);background:#1c1c20;border:1px solid #34343a;border-radius:4px;padding:8px 11px;text-decoration:none;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;white-space:nowrap}
-.bar button[aria-current=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.bar button[aria-current=true],.bar button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .bar a:focus-visible,.bar button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
 .bar .sp{margin-left:auto}
 .chap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
@@ -31,7 +31,7 @@ svg .t{transform-box:fill-box;transform-origin:center}
 <body>
 <div class="bar">
   <a href="../" aria-label="Back to the garch-market-risk project">← Project</a>
-  <button id="pp" type="button" aria-label="Pause">❚❚</button>
+  <button id="pp" type="button" aria-label="Pause">❚❚</button><button id="vo" type="button" aria-pressed="false" aria-label="Narration">🔈 Voice</button>
   <div class="chap" id="chap" role="group" aria-label="Chapters"></div>
 </div>
 <svg id="v" role="img" aria-label="Animated explainer of the GARCH volatility model"></svg>
@@ -56,10 +56,12 @@ function el(tag,a={},parent=svg){const e=document.createElementNS(NS,tag);for(co
 const smooth=t=>t*t*t*(t*(t*6-15)+10),lin=t=>t;
 function tween(ms,fn,ease=smooth){const r=RUN;return new Promise((res,rej)=>{let t=0,last=performance.now();
  const f=now=>{if(r!==RUN)return rej(new Stop);const dt=Math.min(64,now-last);last=now;if(!paused)t+=dt;const p=Math.min(1,t/ms);fn(ease(p));p>=1?res():requestAnimationFrame(f)};requestAnimationFrame(f)})}
-const wait=ms=>tween(ms,()=>{},lin);
+const VK=["Big market days tend", "Daily US market return", "Calm December", "So tomorrow", "Tomorrow’s variance", "A small constant floor", "Fitted by maximum likelihood", "α + β is the persistence", "Hit the model", "Half of a shock", "Each evening", "A breach is a day", "Now swap in GJR", "Six breaches become two", "GJR-GARCH adds one term", "This is the news impact", "The fitted GJR model", "After a −3% day", "Same test for all four", "The better crash score"];let voiceOn=false,vo=null;
+function say(s){const t=s.replace(/<[^>]*>/g,''),i=VK.findIndex(k=>t.startsWith(k));if(vo){vo.pause();vo=null}if(!voiceOn||i<0)return;vo=new Audio(`voice/l${String(i).padStart(2,'0')}.mp3`);vo.play().catch(()=>{})}
+const wait=async ms=>{await tween(ms,()=>{},lin);while(voiceOn&&vo&&!vo.ended&&!vo.error)await tween(120,()=>{},lin)};
 const all=(...p)=>Promise.all(p);
 const lag=(items,fn,gap)=>Promise.all(items.map((it,i)=>wait(i*gap).then(()=>fn(it,i))));
-const sub=s=>{const e=document.getElementById('sub');e.style.opacity=0;setTimeout(()=>{e.innerHTML=s;e.style.opacity=1},200)};
+const sub=s=>{say(s);const e=document.getElementById('sub');e.style.opacity=0;setTimeout(()=>{e.innerHTML=s;e.style.opacity=1},200)};
 function clear(){svg.innerHTML=''}
 /* Create: draw a path along its length */
 function create(p,ms=900){const L=p.getTotalLength?p.getTotalLength():1000;p.style.strokeDasharray=L;p.style.strokeDashoffset=L;return tween(ms,t=>p.style.strokeDashoffset=L*(1-t)).then(()=>{p.style.strokeDasharray='';p.style.strokeDashoffset=''})}
@@ -195,15 +197,16 @@ let cur=0;const chap=document.getElementById('chap');
 SCENES.forEach(([n],i)=>{const b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+n;b.onclick=()=>go(i);chap.append(b)});
 function mark(){[...chap.children].forEach((b,i)=>b.setAttribute('aria-current',i===cur));chap.children[cur].scrollIntoView({block:'nearest',inline:'nearest'});document.getElementById('pg').style.width=((cur+1)/SCENES.length*100)+'%'}
 function layout(){const b=svg.getBoundingClientRect();const ar=b.width/Math.max(1,b.height);if(ar>=1.2){W=1600;H=Math.round(1600/Math.max(1.45,Math.min(ar,2.2)))}else{W=640;H=Math.round(640/Math.max(.8,ar))}K=W<1000?.9:1;svg.setAttribute('viewBox',`0 0 ${W} ${H}`)}
-async function go(i){const r=++RUN;cur=i;paused=false;document.getElementById('pp').textContent='❚❚';clear();layout();mark();
+async function go(i){if(vo){vo.pause();vo=null}const r=++RUN;cur=i;paused=false;document.getElementById('pp').textContent='❚❚';clear();layout();mark();
  try{for(;cur<SCENES.length;cur++){mark();await SCENES[cur][1]();if(r!==RUN)return;clear()}cur=SCENES.length-1;
   // the last scene stays up; offer a replay in the subtitle
  }catch(e){if(!(e instanceof Stop))console.error(e)}}
-document.getElementById('pp').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'▶':'❚❚';e.currentTarget.setAttribute('aria-label',paused?'Play':'Pause')};
+document.getElementById('pp').onclick=e=>{paused=!paused;if(vo)paused?vo.pause():vo.play().catch(()=>{});e.currentTarget.textContent=paused?'▶':'❚❚';e.currentTarget.setAttribute('aria-label',paused?'Play':'Pause')};
 addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();document.getElementById('pp').click()}if(e.key==='ArrowRight'&&cur<SCENES.length-1)go(cur+1);if(e.key==='ArrowLeft'&&cur>0)go(cur-1)});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const b=svg.getBoundingClientRect(),ar=b.width/b.height,wasWide=W===1600;if((ar>=1.2)!==wasWide||Math.abs(W/H-ar)>.25)go(cur)},300)});
 Promise.all([document.fonts.load('40px KMath'),document.fonts.load('40px KMain')]).catch(()=>{}).then(()=>go(0));
-window.MG={go,SCENES,get cur(){return cur},set paused(v){paused=v},D,P};
+document.getElementById('vo').onclick=e=>{voiceOn=!voiceOn;e.currentTarget.setAttribute('aria-pressed',voiceOn);e.currentTarget.textContent=voiceOn?'🔊 Voice':'🔈 Voice';go(cur)};
+window.MG={get voice(){return voiceOn},go,SCENES,get cur(){return cur},set paused(v){paused=v},D,P};
 </script>
 </body>
 </html>
