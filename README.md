@@ -16,7 +16,7 @@ We derive GARCH(1,1) from first principles, implement it and its maximum-likelih
 
 [Woodblock markets](https://clarkngo.github.io/animation-styles/woodblock-markets/) draws every market year since 1990 as a wave print: crest height is the GJR-GARCH volatility and red boats are the 1% VaR breaches.
 
-[Why Risk Clusters](https://clarkngo.github.io/animation-styles/manim-garch/) is a Manim-style explainer of the model: the GARCH equation written term by term, the fitted parameters, the 67-day half-life, the GJR news impact curve, and the Feb–Apr 2020 crash where the 1% VaR breaches drop from 6 (GARCH, normal) to 2 (GJR-GARCH, Student-t).
+[Why Risk Clusters](https://clarkngo.github.io/garch-market-risk/explainer/) (in [`explainer/`](explainer/), also in the [Animation Styles gallery](https://clarkngo.github.io/animation-styles/manim-garch/)) is a Manim-style explainer of the model: the GARCH equation written term by term, the fitted parameters, the 67-day half-life, the GJR news impact curve, and the Feb–Apr 2020 crash where the 1% VaR breaches drop from 6 (GARCH, normal) to 2 (GJR-GARCH, Student-t).
 
 ## GARCH study (chosen project direction)
 
