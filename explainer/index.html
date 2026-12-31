@@ -165,8 +165,8 @@ const SCENES=[
  await all(fadeOut(A.g),fadeOut(bars),fadeOut(line),fadeOut(tag),fadeOut(cnt),...Object.values(marks).map(c=>fadeOut(c)))}],
 
 ['Bad news',async()=>{const size=W<1000?42:60;const gs=row([...EQ().map(([a,o])=>[a,Object.assign({size},o||{})]),[[['r','+']],{size}],[[['i','γ'],['r',' I'],['r','('],['i','ε'],['r','<0)'],['i','ε'],['^_','2','t−1']],{size,fill:C.red}]],W/2,H*.16,12);
- gs.forEach(g=>g.style.opacity=0);sub('GJR-GARCH adds one term: an extra γ·ε², switched on only when yesterday was a down day.');await lag(gs.slice(0,7),g=>write(g,400),60);await wait(300);await write(gs[7],400);await write(gs[8],1100);await surround(gs[8],C.red,10).then(r=>wait(900).then(()=>fadeOut(r)));
- const m=70*K,A=axes({x:m+40*K,y:H*.3,w:W-2*m-80*K,h:H*.56,xr:[-4,4],yr:[0,3.5],xt:[[-4,'−4%'],[-2,'−2%'],[0,'0'],[2,'+2%'],[4,'+4%']],yt:[0,1,2,3],yl:'tomorrow’s variance',xl:'yesterday’s surprise ε'});await A.show(700);
+ gs.forEach(g=>g.style.opacity=0);sub('GJR-GARCH adds one term: an extra γ·ε², switched on only when yesterday was a down day.');await lag(gs.slice(0,7),g=>write(g,400),60);await wait(300);await write(gs[7],400);await write(gs[8],750);const sr=surround(gs[8],C.red,10).then(r=>wait(900).then(()=>fadeOut(r)));
+ const m=70*K,A=axes({x:m+40*K,y:H*.3,w:W-2*m-80*K,h:H*.56,xr:[-4,4],yr:[0,3.5],xt:[[-4,'−4%'],[-2,'−2%'],[0,'0'],[2,'+2%'],[4,'+4%']],yt:[0,1,2,3],yl:'tomorrow’s variance',xl:'yesterday’s surprise ε'});await all(A.show(700),sr);
  const f=(p,e)=>p.omega+(p.alpha+(e<0?p.gamma:0))*e*e+p.beta*p.lr*p.lr;const xs=Array.from({length:161},(_,i)=>-4+i*.05);
  const cg=el('path',{d:xs.map((e,i)=>(i?'L':'M')+A.X(e)+' '+A.Y(f(P.g,e))).join(' '),stroke:C.orange,'stroke-width':4,fill:'none'}),cj=el('path',{d:xs.map((e,i)=>(i?'L':'M')+A.X(e)+' '+A.Y(f(P.j,e))).join(' '),stroke:C.blue,'stroke-width':4,fill:'none'});
  sub('This is the news impact curve: how much one day’s surprise raises tomorrow’s variance. Plain GARCH (orange) is symmetric.');await create(cg,1300);
